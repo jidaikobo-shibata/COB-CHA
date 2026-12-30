@@ -1757,8 +1757,9 @@ runCheck('Issue edits preserve unchanged legacy places', () => {
   c.ensureGlobalIssueRules = () => {};
   c.getAllSheets = () => ['https://example.org/a,b', 'https://example.org/b'];
   c.getUrlFromSheet = page => page;
-  const edit = places => c.applyIssue([3, 'new', '', '', '', '', '', '', places, 'memo']);
+  const edit = places => c.applyIssue([3, 'new', '', '', '', '', '', 'H44,H65, H44,H44', places, 'memo']);
   edit(null);
+  assert.equal(rows[1][7], 'H44,H65');
   assert.equal(rows[1][8], original);
   assert.equal(rows[1][9], 'memo');
   edit(['https://example.org/a,b']);

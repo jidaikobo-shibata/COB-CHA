@@ -266,7 +266,9 @@ function applyIssue(vals) {
       vals[4],        // Col 5: HTML
       vals[5],        // Col 6: Explanation
       vals[6],        // Col 7: Criteria
-      vals[7],        // Col 8: Techniques
+      Array.from(new Set(String(vals[7] || '').split(',').map(function(id) {
+        return id.trim();
+      }).filter(Boolean))).join(','), // Col 8: Techniques
       keepPlaces ? dataObj[targetRow - 1][8] : placesNormalized,
       vals[9]         // Col10: Memo
     ];
