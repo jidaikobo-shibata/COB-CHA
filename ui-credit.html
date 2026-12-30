@@ -18,19 +18,13 @@
       // localize
       applyI18n();
 
-      // Version
-      google.script.run
-        .withSuccessHandler(
-          function(version) {
-            document.getElementById('cob-cha-version').textContent = version;
-          })
-        .getLangSet('version');
+
     });
   </script>
   <?!= HtmlService.createHtmlOutputFromFile('ui-common').getContent(); ?>
 </head>
 <body>
-<p style="text-align:right;">COB-CHA version: <span id="cob-cha-version">--</span></p>
+<p style="text-align:right;">COB-CHA version: <span id="cob-cha-version"><?= getVersion() ?></span></p>
 
 <h2 id="program">GAS Program</h2>
 <p><a href="https://www.jidaikobo.com" id="jidaikobo" data-i18n="jidaikobo">Jidaikobo Inc.</a></p>

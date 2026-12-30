@@ -17,7 +17,8 @@
 
   <script>
     window.I18N = <?!= JSON.stringify(getLangSet('ui')) ?> || {};
-    window.LANG = <?!= JSON.stringify(getProp('lang')) ?> || 'en';
+    window.SETTINGS = <?!= JSON.stringify(getControlPanelSettings()) ?>;
+    window.LANG = window.SETTINGS.lang;
     document.documentElement.setAttribute('lang', window.LANG);
   </script>
 
@@ -29,14 +30,6 @@
       // localize
       applyI18n();
 
-      // version
-      google.script.run
-        .withSuccessHandler(
-          function(version) {
-            document.getElementById('cob-cha-version').textContent = version;
-          })
-        .getLangSet('version');
-
       // on load
       document.querySelectorAll('.progress-indicator').forEach(function(indicator) {
         indicator.style.display = 'none';
@@ -44,8 +37,8 @@
 
       // on change
       document.getElementById('lang').addEventListener('change', switchLanguageStatus);
-      document.getElementById('test-type').addEventListener('change', switchLevelWhenTtOrNot);
-      document.getElementById('evaluate-level').addEventListener('change', switchAdditionalCriterion);
+      document.getElementById('test-type').addEventListener('change', updatePanelControls);
+      document.getElementById('evaluate-level').addEventListener('change', updatePanelControls);
 
       // on click
       document.getElementById('generate-config-sheet').addEventListener('click', onClickGenerateConfig);
@@ -76,112 +69,36 @@
         onClickResetSheets(false);
       });
 
-      // ICL (Japanese Only)
-      google.script.run
-        .withSuccessHandler(
-          function(ret) {
-            if (ret == 'ja') {
-              document.getElementById('evaluate-icl').style.display = 'inline-block';
-              setIclTemplateVisibility(true);
-            }
-          })
-        .getProp('lang');
-
-      // default value
-      setDefaultValue();
+      initializePanel(window.SETTINGS);
     });
 
-    /**
-     * set default value
-     */
-    function setDefaultValue() {
-      var current = window.LANG || 'en';
-      document.getElementById('lang').value = current;
-      document.documentElement.setAttribute('lang', current);
-      document.getElementById('jis-criteria-name-option').hidden = current !== 'ja';
-      if (current !== 'ja') setIclTemplateVisibility(false);
-
-      google.script.run
-        .withSuccessHandler(
-          function(ret) {
-            document.getElementById('use-jis-criteria-names').checked =
-              ret === 'jis2016-ja';
-          })
-        .getProp('criteriaNameSet');
-
-      google.script.run
-        .withSuccessHandler(
-          function(ret) {
-            document.getElementById('test-type').value = ret;
-
-            // select level depend on test-type
-            if (ret.indexOf('wcag') >= 0) {
-              google.script.run
-                .withSuccessHandler(
-                  function(innerRet) {
-                    document.getElementById('evaluate-level').value = innerRet;
-                  })
-                .getProp('level');
-            } else {
-              document.getElementById('evaluate-level').value = 'AA';
-              document.getElementById('evaluate-level').disabled = true;
-              document.getElementById('set-additional-criteria').disabled = true;
-              setIclTemplateVisibility(false);
-            }
-          })
-        .getProp('type');
-        
-        google.script.run
-        .withSuccessHandler(
-          function(ret) {
-            if (ret[0] == 'NT') {
-              document.getElementById('mark').value = 'tf';
-            } else {
-              document.getElementById('mark').value = 'ox';
-            }
-          })
-        .getProp('mark');
-        
-        // ICL select
-        google.script.run
-        .withSuccessHandler(
-          function(icl) {
-            const ordered = {};
-            Object.keys(icl).sort().forEach(function(key) {
-              ordered[key] = icl[key];
-            });
-
-            for (var key in ordered) {
-              var label = ordered[key]['label'];
-              var option = document.createElement('option');
-              option.value = key;
-              option.textContent = label;
-              document.getElementById('icl-template-set').append(option);
-            }
-          })
-        .getLangSet('iclList');
+    function initializePanel(settings) {
+      document.getElementById('cob-cha-version').textContent = settings.version;
+      document.getElementById('lang').value = settings.lang;
+      document.getElementById('test-type').value = settings.type;
+      document.getElementById('evaluate-level').value = settings.level;
+      document.getElementById('mark').value = settings.mark;
+      document.getElementById('use-jis-criteria-names').checked =
+        settings.criteriaNameSet === 'jis2016-ja';
+      var list = document.getElementById('icl-template-set');
+      list.replaceChildren();
+      Object.keys(settings.icl).sort().forEach(function(key) {
+        list.append(new Option(settings.icl[key].label, key));
+      });
+      updatePanelControls();
     }
 
-    /**
-     * switch level value and status
-     * Trusted Tester is fixed with AA
-     */
-    function switchLevelWhenTtOrNot() {
-      if (document.getElementById('test-type').value.indexOf('tt') != -1) {
-        setIclTemplateVisibility(false);
-        document.getElementById('evaluate-level').value = 'AA';
-        document.getElementById('evaluate-level').disabled = true;
-        document.getElementById('set-additional-criteria').disabled = true;
-      } else {
-        setIclTemplateVisibility(true);
-        document.getElementById('evaluate-level').disabled = false;
-        document.getElementById('set-additional-criteria').disabled = false;
-      }
-    }
-
-    function setIclTemplateVisibility(visible) {
+    function updatePanelControls() {
+      var japanese = window.LANG === 'ja';
+      var trusted = document.getElementById('test-type').value === 'tt20';
+      var level = document.getElementById('evaluate-level');
+      if (trusted) level.value = 'AA';
+      level.disabled = trusted;
+      var additional = document.getElementById('set-additional-criteria');
+      additional.disabled = trusted || level.value === 'AAA' || additional.dataset.busy === 'true';
+      document.getElementById('jis-criteria-name-option').hidden = !japanese;
       document.querySelectorAll('.icl-tpl').forEach(function(element) {
-        element.style.display = visible ? '' : 'none';
+        element.hidden = !japanese || trusted;
       });
     }
 
@@ -201,14 +118,6 @@
         .forceUpdateLang(document.getElementById('lang').value);
     }
 
-    /**
-     * switch Additional Criterion status
-     */
-    function switchAdditionalCriterion() {
-      document.getElementById('set-additional-criteria').disabled =
-        document.getElementById('evaluate-level').value.indexOf('AAA') >= 0;
-    }
-    
     /**
      * Set Additional Criteria
      */

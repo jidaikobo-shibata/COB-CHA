@@ -15,10 +15,7 @@
      * events
      */
     document.addEventListener('DOMContentLoaded', function() {
-      // Version
-      google.script.run.withSuccessHandler(function(version) {
-        document.getElementById('cob-cha-version').textContent = version;
-      }).getLangSet('version');
+
 
       // Localize
       applyI18n();
@@ -27,7 +24,7 @@
   <?!= HtmlService.createHtmlOutputFromFile('ui-common').getContent(); ?>
 </head>
 <body>
-<p style="text-align:right;">COB-CHA version: <span id="cob-cha-version">--</span></p>
+<p style="text-align:right;">COB-CHA version: <span id="cob-cha-version"><?= getVersion() ?></span></p>
 
 <h2 id="online-manual-title" data-i18n="online-manual-title">Online Manual</h2>
 <p><a href="https://www.jidaikobo.com/archives/38.html" id="online-manual" data-i18n="online-manual" target="_blank">Online Manual (ja, Open new tab)</a></p>

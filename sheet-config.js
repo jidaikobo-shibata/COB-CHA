@@ -1,3 +1,16 @@
+/** Render a single settings snapshot with the sidebar. */
+function getControlPanelSettings() {
+  return {
+    lang: getProp('lang'),
+    type: getProp('type'),
+    level: getProp('level'),
+    mark: getProp('mark')[0] === 'NT' ? 'tf' : 'ox',
+    criteriaNameSet: getProp('criteriaNameSet'),
+    icl: getLangSet('iclList') || {},
+    version: getVersion()
+  };
+}
+
 /**
  * Config sheet for COB-CHA
  */
@@ -98,6 +111,7 @@ function forceUpdateLang(lang) {
     generateConfigSheet(lang, '', '', '', 'wcag-ja', true);
   }
     
-  // when language was update, renew control panel
+  // Discard the previous language cached while building the confirmation.
+  delete getProp.vals;
   showControlPanel();
 }

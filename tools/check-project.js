@@ -405,11 +405,44 @@ runCheck('Japanese success criterion name sets', () => {
   const panelSource = read('ui-control-panel.html');
   if (!configSource.includes("getRange(6, 2).setValue(criteriaNameSet)") ||
       !panelSource.includes('id="use-jis-criteria-names"') ||
-      !panelSource.includes(".getProp('criteriaNameSet')")) {
+      !panelSource.includes("settings.criteriaNameSet === 'jis2016-ja'")) {
     reportError(
       'Japanese success criterion name sets',
       'the JIS name preference must be persisted and restored in the panel'
     );
+  }
+});
+
+runCheck('Panel settings and visibility', () => {
+  const elements = {};
+  const icl = {};
+  const element = id => elements[id] ||= {dataset: {}, replaceChildren() {}, append() {}};
+  const context = vm.createContext({
+    window: {}, Option: function() {},
+    document: {getElementById: element, addEventListener() {}, querySelectorAll: () => [icl]}
+  });
+  vm.runInContext(extractInlineScripts(read('ui-control-panel.html'))[1], context);
+  vm.runInContext(read('sheet-config.js'), context);
+  for (const lang of ['ja', 'en']) {
+    context.window.LANG = lang;
+    context.getProp = key => ({lang, type: 'wcag22', level: 'AAA',
+      criteriaNameSet: 'jis2016-ja', mark: ['NT']})[key];
+    context.getLangSet = () => lang === 'ja' ? {Cobcha: {label: 'ICL'}} : undefined;
+    context.getVersion = () => 60;
+    context.initializePanel(context.getControlPanelSettings());
+    assert.equal(element('use-jis-criteria-names').checked, true);
+    assert.equal(element('mark').value, 'tf');
+    assert.equal(element('set-additional-criteria').disabled, true);
+    assert.equal(icl.hidden, lang !== 'ja');
+    element('test-type').value = 'tt20';
+    context.updatePanelControls();
+    assert.equal(element('evaluate-level').value, 'AA');
+    assert.equal(element('evaluate-level').disabled, true);
+    assert.equal(icl.hidden, true);
+    element('test-type').value = 'wcag20';
+    context.updatePanelControls();
+    assert.equal(icl.hidden, lang !== 'ja');
+    assert.equal(element('set-additional-criteria').disabled, false);
   }
 });
 
