@@ -446,8 +446,9 @@ function generateReportSheet(level, totalResult) {
   var placeholder = capturePlaceholder_(getSpreadSheet());
   var msgOrSheet = generateSheetIfNotExists(gReportSheetName, defaults /*, header*/);
 
-  // Preserve user-authored report fields, but refresh generated result values.
+  // Standalone creation has no computed result and must leave an existing report intact.
   if (typeof msgOrSheet === 'string') {
+    if (totalResult == null || totalResult === '') return msgOrSheet;
     updateReportSummaryValues(
       getSpreadSheet().getSheetByName(gReportSheetName),
       level,

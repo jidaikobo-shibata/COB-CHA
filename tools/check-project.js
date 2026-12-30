@@ -778,6 +778,19 @@ runCheck('Record criteria batch write behavior', () => {
   }
 });
 
+runCheck('Standalone report creation preserves previous results', () => {
+  const c = recordContext();
+  c.capturePlaceholder_ = () => null;
+  c.generateSheetIfNotExists = () => 'exists';
+  c.getSpreadSheet = () => ({getSheetByName: () => ({})});
+  const writes = [];
+  c.updateReportSummaryValues = (_, level, result) => writes.push([level, result]);
+  assert.equal(c.generateReportSheet('A', ''), 'exists');
+  assert.deepEqual(writes, []);
+  c.generateReportSheet('AA', 'AA-');
+  assert.deepEqual(writes, [['AA', 'AA-']]);
+});
+
 runCheck('Maintenance boundary behavior', () => {
   const cobchaSource = read('COB-CHA.js');
   const inputSource = read('input-utility.js');
