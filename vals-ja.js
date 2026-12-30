@@ -849,7 +849,7 @@ function getUiJa ()
     'config-title': '1. 試験の方式を決定',
     'generate-config-sheet': '設定シートを生成',
     'set-additional-criteria': '追加の達成基準を設定',
-    'use-jis-criteria-names': 'JIS X 8341-3:2016の達成基準名を用いる',
+    'use-jis-criteria-names': 'JIS X 8341-3:2016の達成基準名を使う',
 
     'target-urls-setting-title': '2. 試験対象の設定',
     'generate-url-list-sheet': 'URL一覧のシートを生成',
