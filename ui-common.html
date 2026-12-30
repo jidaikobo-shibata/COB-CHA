@@ -103,16 +103,26 @@ function requestFailure(buttonId, indicatorId) {
 // A failed notification must not cause a second submission.
 function showSavedMessage(msg, buttonId) {
   document.getElementById(buttonId).disabled = true;
-  google.script.run
-    .withSuccessHandler(function() { google.script.host.close(); })
-    .withFailureHandler(function() {
-      var result = document.createElement('p');
-      result.setAttribute('role', 'status');
-      result.textContent = msg;
-      document.body.prepend(result);
-      progressIndicator('', 'progress-' + buttonId, false);
-      result.scrollIntoView({block: 'nearest'});
-    }).showAlert(msg);
+  notifyResult(msg, function(shown) {
+    if (shown) google.script.host.close();
+    else progressIndicator('', 'progress-' + buttonId, false);
+  });
+}
+
+// If the dialog service fails, keep the original result visible locally.
+function notifyResult(msg, finish) {
+  function localResult() {
+    var result = document.createElement('p');
+    result.setAttribute('role', 'status');
+    result.textContent = msg;
+    document.body.prepend(result);
+    result.scrollIntoView({block: 'nearest'});
+    finish(false);
+  }
+  google.script.run.withSuccessHandler(function(response) {
+    if (response && response.ret) finish(true);
+    else localResult();
+  }).withFailureHandler(localResult).showAlert(msg);
 }
 
 function showStatusAndFin(msg, buttonId) {
@@ -120,8 +130,7 @@ function showStatusAndFin(msg, buttonId) {
     progressIndicator(buttonId, 'progress-' + buttonId, false);
   }
   if (!msg) return finish();
-  google.script.run.withSuccessHandler(finish)
-    .withFailureHandler(requestFailure(buttonId)).showAlert(msg, buttonId);
+  notifyResult(msg, finish);
 }
 
 /**

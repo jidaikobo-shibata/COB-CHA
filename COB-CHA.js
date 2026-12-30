@@ -120,7 +120,7 @@ function showDialog(sheetname, width, height, title, html, templateVars) {
  * show alert
  * @param String msg
  * @param String buttonId
- * @return String
+ * @return {{ret: string, buttonId: string}}
  */
 function showAlert(msg, buttonId) {
   try {
@@ -133,7 +133,7 @@ function showAlert(msg, buttonId) {
   } catch (e) {
     var ret = '';
   }
-  return {'ret': ret, 'buttonId': buttonId};
+  return {ret: String(ret), buttonId: buttonId || ''};
 }
 
 /**

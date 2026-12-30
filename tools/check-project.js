@@ -437,10 +437,13 @@ runCheck('Failed requests release controls and report errors locally', () => {
   assert.equal(calls, 2);
   assert.equal(button.disabled, false);
   button.disabled = true;
+  let result;
+  c.document.createElement = () => ({setAttribute() {}, scrollIntoView() {}});
+  c.document.body = {prepend: el => { result = el; }};
   c.showStatusAndFin('OK', 'save');
   runner.fail(new Error('alert unavailable'));
   assert.equal(button.disabled, false);
-  assert.match(box.textContent, /alert unavailable/);
+  assert.equal(result.textContent, 'OK');
   let retry;
   c.document.createElement = () => ({addEventListener: (_, fn) => { retry = fn; }});
   box.append = () => {};
