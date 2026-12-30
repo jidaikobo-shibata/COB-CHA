@@ -274,20 +274,6 @@ function generateUrlsSheetValues(urlsVals, sheet, sheetname, isNew, memo) {
 }
 
 /**
- * Get Sheets Names
- * @return String
- */
-function getSheets() {
-  var allSheets = getAllSheets()
-  var str = '';
-  for (var i = 0; i < allSheets.length; i++) {
-    var sheetname = String(allSheets[i].getName());
-    str = str+sheetname+"\n";
-  }
-  return str;
-}
-
-/**
  * add sheet
  * @param String sheetname
  * @param String template

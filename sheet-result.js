@@ -127,7 +127,6 @@ function evaluateSc() {
   for (var i = 0; i < allSheets.length; i++) {
     if (allSheets[i].getName().charAt(0) == '*') continue;
     var each = [];
-    var targetUrl = getUrlFromSheet(allSheets[i]);
     var targetSheet = allSheets[i].getName();
     each.push('=HYPERLINK("#gid='+allSheets[i].getSheetId()+'","'+targetSheet+'")');
     each.push(tabulateF);
@@ -204,7 +203,7 @@ function fetchEachResults(type, sheet, criteria, marks) {
 
 /**
  * tabulateFormula
- * @param Interger maxCol
+ * @param Integer maxCol
  * @param String level
  * @return String
  */
@@ -258,8 +257,8 @@ function tabulateFormula(maxCol, level) {
 
 /**
  * criteriaFormula
- * @param Interger maxCol
- * @param Interger num
+ * @param Integer maxCol
+ * @param Integer num
  * @param String mF
  * @return Array
  */
@@ -311,8 +310,6 @@ function summarizeCriterionAcrossPages(values, marks) {
  */
 function generateTotalSheet() {
   var ss = getSpreadSheet();
-  var allSheets = getAllSheets();
-  var lang = getProp('lang');
   var type = getProp('type');
   var level = getProp('level');
 
@@ -360,7 +357,6 @@ function generateTotalSheet() {
   var mark = getProp('mark');
   var mT = mark[2]; // "o"
   var mF = mark[3]; // "x"
-  var mD = mark[1]; // "-"
 
   var rows = [];
   for (var r = 0; r < rawrows.length; r++) {

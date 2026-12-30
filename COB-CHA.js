@@ -175,30 +175,9 @@ function getTitleFromSheet(sheet) {
 }
 
 /**
- * Get sheet by URL
- * @param String url
- * @return Object
- */
-function getSheetByUrl(url) {
-  var targetUrl = String(url || '');
-  if (getSheetByUrl.vals && getSheetByUrl.vals[targetUrl]) {
-    return getSheetByUrl.vals[targetUrl];
-  }
-
-  var vals = {};
-  var allSheets = getAllSheets();
-  for (var i = 0; i < allSheets.length; i++) {
-    var sheetUrl = getUrlFromSheet(allSheets[i]);
-    vals[sheetUrl] = allSheets[i];
-  }
-  getSheetByUrl.vals = vals;
-  return getSheetByUrl.vals[targetUrl];
-}
-
-/**
  * Get Property
  * @param String prop [lang, type, level, mark, additional, criteriaNameSet]
- * @return String
+ * @return {string|string[]} The mark setting is an array.
  */
 function getProp(prop) {
   if (getProp.vals && getProp.vals[prop]) return getProp.vals[prop];
@@ -832,7 +811,7 @@ function getUrlSheetHeadersWithCount() {
 /**
  * reset sheets
  * @param Bool isAll
- * @return String
+ * @return {{msg: string, id: string}}
  */
 function resetSheets(isAll) {
   var all = isAll === true;
