@@ -111,10 +111,6 @@ function calculateIclPageResults(pageRows, marks) {
   return {output: output, criteria: criterionResults};
 }
 
-function aggregateIclPageResults(pageRows, marks) {
-  return calculateIclPageResults(pageRows, marks).output;
-}
-
 function formatIclAggregateResult(results) {
   var criteria = Object.keys(results);
   if (criteria.length === 0) return '';

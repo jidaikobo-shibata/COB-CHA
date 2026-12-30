@@ -910,10 +910,7 @@ runCheck('ICL evaluation batch behavior', () => {
     ['9.9.8-1', 'o', '', 'memo', '9.9.8,9.9.9', 'A']
   ];
   const aggregated = Array.from(
-    context.aggregateIclPageResults(
-      pageRows,
-      ['?', '-', 'o', 'x']
-    ),
+    context.calculateIclPageResults(pageRows, ['?', '-', 'o', 'x']).output,
     (row) => Array.from(row)
   );
   if (aggregated[1][0] !== 'o' || aggregated[2][0] !== '') {

@@ -45,8 +45,7 @@ function askEnabled() {
   var msg   = 'Script has been enabled.';
   var ui = SpreadsheetApp.getUi();
   ui.alert(title, msg, ui.ButtonSet.OK);
-  var menu = SpreadsheetApp.getUi().createAddonMenu();
-  addShowControlPanel(menu)
+  addShowControlPanel();
 };
 
 /**
@@ -203,7 +202,6 @@ function getProp(prop) {
   vals['additional']  = rets[4][0].toString();
   vals['criteriaNameSet'] = ['wcag-ja', 'jis2016-ja'].indexOf(rets[5][0]) > -1 ?
     rets[5][0] : vals['criteriaNameSet'];
-  //  vals['lang']  = 'en';
 
   getProp.vals = vals;
   return getProp.vals[prop];
@@ -312,7 +310,6 @@ function getUsingCriteria(type) {
 
   // Trusted Tester does not apply additional criteria
   if (type.indexOf('tt') >= 0) return usingCriteria;
-//  if (getUsingCriteria.vals) return getUsingCriteria.vals;
 
   // additional criteria
   var additionalCriteriaArr = getProp('additional').split(/,/);
@@ -350,7 +347,6 @@ function getUsingCriteria(type) {
     }
   }
 
-//  getUsingCriteria.vals = usingCriteria;
 
   return usingCriteria;
 }

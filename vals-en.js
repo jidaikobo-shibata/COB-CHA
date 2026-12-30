@@ -1,12 +1,4 @@
 /**
- * Language file for COB-CHA
- * Language file must contains following function:
- * - getCriteria[Lang] (example: getCriteriaEn)
- * - getTtCriteria[Lang]
- * - getTechVal[Lang]
- */
-
-/**
  * WCAG 2.0/2.1/2.2 criteria
  * @return Array
  */
