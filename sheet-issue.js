@@ -333,6 +333,47 @@ function ensureGlobalIssueRules(sheet) {
   sheet.setConditionalFormatRules(keep.concat([rule1, rule2, rule3]));
 }
 
+/** Read legacy comma lists and single-record CSV with quoted URL fields. */
+function parseIssuePlaces(value) {
+  var text = String(value || '').trim();
+  if (!text) return [];
+  var fields = [];
+  var field = '';
+  var quoted = false;
+  for (var i = 0; i < text.length; i++) {
+    var ch = text[i];
+    if (ch === '"' && quoted && text[i + 1] === '"') {
+      field += '"';
+      i++;
+    } else if (ch === '"' && (quoted || !field.trim())) {
+      quoted = !quoted;
+    } else if (ch === ',' && !quoted) {
+      fields.push(field.trim());
+      field = '';
+    } else {
+      field += ch;
+    }
+  }
+  fields.push(field.trim());
+  return fields.filter(Boolean);
+}
+
+/** Preserve the legacy representation unless a field needs CSV quoting. */
+function formatIssuePlaces(selected, pages) {
+  var urls = selected.map(function(url) { return String(url).trim(); });
+  var remaining = new Map();
+  urls.forEach(function(url) { remaining.set(url, (remaining.get(url) || 0) + 1); });
+  if (urls.length && urls.length === pages.length && pages.every(function(page) {
+    var url = getUrlFromSheet(page).trim();
+    if (!remaining.get(url)) return false;
+    remaining.set(url, remaining.get(url) - 1);
+    return true;
+  })) return 'all';
+  return urls.map(function(url) {
+    return /[",]/.test(url) ? '"' + url.replace(/"/g, '""') + '"' : url;
+  }).join(',');
+}
+
 /**
  * Check whether an issue applies to a URL.
  * @param {*} places
@@ -345,7 +386,7 @@ function issueAppliesToUrl(places, url) {
   if (normalizedPlaces == '' || normalizedUrl == '') return false;
   if (normalizedPlaces.toLowerCase() == 'all') return true;
 
-  return normalizedPlaces.split(',').some(function(issueUrl) {
+  return parseIssuePlaces(normalizedPlaces).some(function(issueUrl) {
     return issueUrl.trim() == normalizedUrl;
   });
 }

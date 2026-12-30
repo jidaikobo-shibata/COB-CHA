@@ -1545,6 +1545,23 @@ runCheck('Issue page matching behavior', () => {
   }
 });
 
+runCheck('Issue URL compatibility and all-page selection', () => {
+  const c = recordContext();
+  c.getUrlFromSheet = value => value;
+  const a = 'https://example.org/a,b';
+  const b = 'https://example.org/b';
+  const d = 'https://example.org/d';
+  assert.equal(c.formatIssuePlaces([b, d], [a, b, d]), b + ',' + d);
+  assert.equal(c.formatIssuePlaces([a], [a, b]), '"' + a + '"');
+  assert.equal(c.formatIssuePlaces([b, a], [a, b]), 'all');
+  assert.notEqual(c.formatIssuePlaces([b, b], [a, b]), 'all');
+  assert.equal(c.formatIssuePlaces([], []), '');
+  const mixed = c.formatIssuePlaces([b, a, d + '"q"'], []);
+  assert.deepEqual(Array.from(c.parseIssuePlaces(mixed)), [b, a, d + '"q"']);
+  assert.equal(c.issueAppliesToUrl(mixed, a), true);
+  assert.equal(c.issueAppliesToUrl(mixed, 'https://example.org/a'), false);
+});
+
 runCheck('Issue ID allocation and edit targeting', () => {
   const context = {};
   vm.createContext(context);
