@@ -691,6 +691,34 @@ function missingUrlListMessage() {
     .replace('%s', gUrlListSheetName);
 }
 
+// Validate the entire list before creating, editing or deleting any page.
+function registeredPages_(ss, rows) {
+  var pages = new Map();
+  rows.forEach(function(row, index) {
+    var name = String(row[0]);
+    var url = String(row[1]).trim();
+    if (!url || !/^[0-9]+$/.test(name)) return;
+    if (pages.has(name)) {
+      throw new Error(getUiLang('duplicate-page-number',
+        'Duplicate page number %s in *URLs at rows %s and %s.')
+        .replace('%s', name).replace('%s', pages.get(name).row).replace('%s', index + 2));
+    }
+    pages.set(name, {url: url, row: index + 2});
+  });
+  return ss.getSheets().filter(function(sheet) {
+    var page = pages.get(sheet.getName());
+    if (!page) return false;
+    var header = sheet.getRange(1, 1, 3, 2).getValues();
+    if (header[0][0] !== 'URL' || header[2][0] !== 'HTML' ||
+        String(header[0][1]).trim() !== page.url) {
+      throw new Error(getUiLang('record-sheet-conflict',
+        'Check *URLs row %s. Sheet %s has a different URL or record layout.')
+        .replace('%s', page.row).replace('%s', sheet.getName()));
+    }
+    return true;
+  });
+}
+
 /**
  * Record sheets in tab order. The lump-edit flag does not limit aggregation.
  */
@@ -703,14 +731,7 @@ function getAllSheets() {
   }
   var last = list.getLastRow();
   var rows = last < 2 ? [] : list.getRange(2, 1, last - 1, 2).getValues();
-  var names = new Set();
-  rows.forEach(function(row) {
-    var name = String(row[0]).trim();
-    if (/^[0-9]+$/.test(name) && String(row[1]).trim()) names.add(name);
-  });
-  getAllSheets.ss = ss.getSheets().filter(function(sheet) {
-    return names.has(sheet.getName());
-  });
+  getAllSheets.ss = registeredPages_(ss, rows);
   return getAllSheets.ss;
 }
 
@@ -760,7 +781,7 @@ function getSelectedSheets(filterKey) {
   // Find sheet names where the filter column has "o"
   var targets = [];
   rows.forEach(function(row){
-    if (row[colIndex] === "o") {
+    if (row[colIndex] === "o" && String(row[1]).trim()) {
       targets.push(String(row[0])); // A列 = sheet name
     }
   });

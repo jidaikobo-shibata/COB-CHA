@@ -60,6 +60,8 @@ function generateSheets(urlstr, lang, testType, level, targetId) {
     };
     var urls = urlListSheet.getRange(2, 1, lastRow - 1, 4).getValues();
 
+    registeredPages_(ss, urls);
+
     // Keep original row positions so flags in F and later stay aligned.
     var sourceRows = [];
     urls = urls.filter(function(row, index) {

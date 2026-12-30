@@ -895,6 +895,8 @@ function getUiJa ()
 
     // url-list-sheet
     'target-lump-edit': '一括処理の対象（o）',
+    'duplicate-page-number': '*URLs の番号 %s が %s 行目と %s 行目で重複しています。番号を修正してください。',
+    'record-sheet-conflict': '*URLs の %s 行目を確認してください。シート「%s」のURLまたは記録シートの形式が一致しません。',
     'error-sheetname-must-be-numeric': 'シート名（1列目）はすべて数値にしてください',
     'video': '動画あり',
     'time-based': '時間依存あり',

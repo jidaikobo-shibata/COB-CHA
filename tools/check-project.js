@@ -512,7 +512,8 @@ runCheck('Registered pages and deletion boundaries', () => {
   const c = recordContext();
   const names = ['*URLs', '1', '2', '3', 'notes', '*Config'];
   const tabs = names.map((name, id) => ({
-    getName: () => name, getSheetId: () => id, isSheetHidden: () => false
+    getName: () => name, getSheetId: () => id, isSheetHidden: () => false,
+    getRange: () => ({getValues: () => [['URL', 'url' + name], [], ['HTML']]})
   }));
   const rows = [[1, 'url1', '', '', ''], [2, ' ', '', '', 'o'],
     [3, 'url3', '', '', 'o'], ['notes', 'memo'], ['*Config', 'config']];
@@ -599,6 +600,32 @@ runCheck('Empty placeholder cleanup after successful configuration', () => {
     assert.equal(tabs[0].name, '*Config');
     const remove = ['new', 'reset', 'oldReset'].includes(scenario);
     assert.deepEqual(tabs.slice(1), remove ? [] : original, scenario);
+  }
+});
+
+runCheck('Conflicting page numbers stop before creation, writeback or deletion', () => {
+  for (const conflict of ['duplicate', 'custom', 'changed']) {
+    const c = recordContext();
+    const rows = [[1, 'new'], [2, ''], [3, 'url3'], ['3', conflict === 'duplicate' ? 'other' : '']];
+    const list = {
+      getName: () => '*URLs', getLastRow: () => 5,
+      getRange: () => ({getValues: () => rows, setValues: () => assert.fail('write')})
+    };
+    const page = {
+      getName: () => '3',
+      getRange: () => ({getValues: () => [
+        ['URL', conflict === 'changed' ? 'old' : 'url3'], [], [conflict === 'custom' ? '' : 'HTML']
+      ]})
+    };
+    c.getSpreadSheet = () => ({
+      getSheets: () => [list, page], getActiveSheet: () => list,
+      getSheetByName: name => name === '*URLs' ? list : name === '3' ? page : null,
+      insertSheet: () => assert.fail('insert'), deleteSheet: () => assert.fail('delete')
+    });
+    const reason = conflict === 'duplicate' ? /rows 4 and 5/ : /row 4/;
+    assert.throws(() => c.generateSheets('*URLs'), reason);
+    assert.throws(() => c.resetSheets(false), reason);
+    assert.throws(() => c.getAllSheets(), reason);
   }
 });
 
