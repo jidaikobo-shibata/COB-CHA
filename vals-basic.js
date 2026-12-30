@@ -8,7 +8,7 @@
  */
 function getVersion ()
 {
-  return 60;
+  return 61;
 }
 
 /**
