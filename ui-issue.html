@@ -48,7 +48,7 @@
       applyI18n();
 
       loadDialogData('apply-issue', function(run) {
-        run.dialogValueIssue();
+        run.dialogValueIssue(document.getElementById('requested-issue-id').value);
       }, setDefaultValue);
 
       // on click
@@ -438,6 +438,7 @@
   </script>
   <?!= HtmlService.createHtmlOutputFromFile('ui-common').getContent(); ?>
 <body style="padding-bottom: 4em;">
+  <input type="hidden" id="requested-issue-id" value="<?= TEMPLATE_VARS.issueId || '' ?>">
   <input
     type="hidden"
     id="target-url"

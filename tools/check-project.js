@@ -1672,14 +1672,19 @@ runCheck('Issue page matching behavior', () => {
       );
     }
   });
-  const source = read('sheet-issue.js');
-  if (!source.includes("if (!issueSheet) return {'url': '', 'issues': []};") ||
-      !source.includes('targetRow > issueSheet.getLastRow()')) {
-    reportError(
-      'Issue page matching behavior',
-      'Issue listing and editing must handle a missing sheet and invalid rows'
-    );
-  }
+  const rows = [['ID'], [8, 'Eight'], [2, 'Two']];
+  context.getSheetIfExists = () => ({getDataRange: () => ({getValues: () => rows})});
+  context.gIssueSheetName = '*Issue';
+  context.getUiLang = (_, fallback) => fallback;
+  let requested;
+  context.showDialog = (...args) => { requested = args[5].issueId; };
+  context.showEachIssue(8);
+  assert.equal(requested, 8);
+  rows.push(rows.splice(1, 1)[0]);
+  assert.equal(context.readIssueById_(requested)[1], 'Eight');
+  assert.throws(() => context.showEachIssue(1), /not found/);
+  rows.push([8, 'duplicate']);
+  assert.throws(() => context.showEachIssue(8), /Duplicate/);
 });
 
 runCheck('Issue URL compatibility and all-page selection', () => {

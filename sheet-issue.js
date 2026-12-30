@@ -2,23 +2,16 @@
  * Issue sheet for COB-CHA
  */
 
-/**
- * is Edit or Add
- * @return Bool
- */
-function isEditIssue() {
-  // if not exist issue sheet then this time is not for edit
-  if ( ! isSheetExist(gIssueSheetName)) return false;
-
-  // if current sheet is not issue sheet then this time is not for edit
-  if (getActiveSheet().getName() != gIssueSheetName) return false;
-
-  // if current row has id then this time is for edit
-  var sheet = getSpreadSheet().getSheetByName(gIssueSheetName);
-  var activeRow = sheet.getActiveCell().getRow();
-  var issueId = sheet.getRange(activeRow, 1).getValue();
-  
-  return (String(issueId).length > 0 && activeRow > 1);
+// Resolve the requested ID again after opening the dialog, including on retry.
+function readIssueById_(issueId) {
+  var sheet = getSheetIfExists(gIssueSheetName);
+  var id = Number(issueId);
+  var data = sheet && Number.isInteger(id) && id > 0 ?
+    sheet.getDataRange().getValues() : [];
+  var rows = getIssueRowsById(data, id);
+  if (!rows.length) throw new Error(getUiLang('issue-not-found', 'Issue was not found.'));
+  if (rows.length > 1) throw new Error(getUiLang('duplicate-issue-id', 'Duplicate Issue IDs were found.'));
+  return data[rows[0] - 1];
 }
 
 /**
@@ -63,9 +56,9 @@ function findPageNumber(pageNumberMap, sheetName, url) {
  * set dialog Value Issue
  * @return {Object}
  */
-function dialogValueIssue() {
+function dialogValueIssue(issueId) {
   var ret = {};
-  ret['isEdit'] = isEditIssue();
+  ret.isEdit = issueId != null && issueId !== '';
   ret['lang'] = getProp('lang');
   ret['type'] = getProp('type');
   ret['level'] = getProp('level');
@@ -106,11 +99,7 @@ function dialogValueIssue() {
   };
 
   if (ret['isEdit']) {
-    // issue sheet must be existed and activated
-    var ss = getSpreadSheet();
-    var sheet = ss.getSheetByName(gIssueSheetName);
-    var activeRow = sheet.getActiveCell().getRow();
-    var row = sheet.getRange(activeRow, 1, 1, 10).getValues()[0];
+    var row = readIssueById_(issueId);
     for (var key in celposes) {
       var idx = celposes[key] - 1;
       var v = row[idx];
@@ -170,11 +159,14 @@ function openDialogIssue() {
     targetUrl = getUrlFromSheet(activeSheet);
   }
 
-  // generate
-  generateIssueSheet()  
-  
-  var title = isEditIssue() ? getUiLang('edit-issue', 'Edit issue') : getUiLang('add-new-issue', 'Add new issue');
-  showDialog('ui-issue', 500, 400, title, '', {'targetUrl': targetUrl});
+  if (activeSheet.getName() === gIssueSheetName) {
+    var row = activeSheet.getActiveCell().getRow();
+    var id = row > 1 ? activeSheet.getRange(row, 1).getValue() : '';
+    if (id !== '') return showEachIssue(id);
+  }
+  generateIssueSheet();
+  showDialog('ui-issue', 500, 400, getUiLang('add-new-issue', 'Add new issue'),
+    '', {targetUrl: targetUrl, issueId: ''});
 }
 
 /**
@@ -427,27 +419,10 @@ function setIssueList() {
   return {'url': url, 'issues': issues};
 }
 
-/**
- * show each issue
- * @param Integer row
- * @return Void
- */
-function showEachIssue(row) {
-  var ss = getSpreadSheet();
-  var issueSheet = ss.getSheetByName(gIssueSheetName);
-  var targetRow = Number(row);
-  if (!issueSheet || !Number.isInteger(targetRow) ||
-      targetRow < 2 || targetRow > issueSheet.getLastRow()) {
-    return getUiLang('issue-not-found', 'Issue was not found.');
-  }
-  issueSheet.getRange(targetRow, 1).activate();
-  showDialog(
-    'ui-issue',
-    500,
-    400,
-    getUiLang('edit-issue', 'Edit issue'),
-    '',
-    {'targetUrl': ''}
-  );
+// The sheet may be sorted or contain gaps, so never derive a row from the ID.
+function showEachIssue(issueId) {
+  var issue = readIssueById_(issueId);
+  showDialog('ui-issue', 500, 400, getUiLang('edit-issue', 'Edit issue'),
+    '', {targetUrl: '', issueId: issue[0]});
   return '';
 }

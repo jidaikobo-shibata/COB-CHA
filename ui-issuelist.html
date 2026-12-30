@@ -45,11 +45,10 @@
           } else {
             var issues = document.getElementById('issues');
             for (var i = 0; i < vals['issues'].length; i++) {
-              var row = parseInt(vals['issues'][i][0]) + 1;
               var item = document.createElement('li');
               var link = document.createElement('a');
               link.href = '#';
-              link.dataset.issueRow = row;
+              link.dataset.issueId = vals.issues[i][0];
               link.textContent = vals['issues'][i][0]+': '+vals['issues'][i][1];
               item.append(link);
 
@@ -76,7 +75,7 @@
       });
 
       document.getElementById('issues').addEventListener('click', function(event) {
-        var link = event.target.closest('a[data-issue-row]');
+        var link = event.target.closest('a[data-issue-id]');
         if (!link) return;
         event.preventDefault();
         clearRequestError();
@@ -84,7 +83,7 @@
           showRequestError(error);
         }).withSuccessHandler(function(message) {
           if (message) showRequestError(new Error(message));
-        }).showEachIssue(link.dataset.issueRow);
+        }).showEachIssue(link.dataset.issueId);
       });
     });
   </script>
