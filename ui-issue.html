@@ -86,6 +86,14 @@
      * set default value
      * @param {Object} ret
      */
+    var originalPlaces = null;
+
+    function selectedPlaces() {
+      return Array.from(document.querySelectorAll('#places input:checked'), function(input) {
+        return input.value;
+      });
+    }
+
     function setDefaultValue(ret) {
       // dialog title and button
       var applyButton = document.getElementById('apply-issue');
@@ -266,23 +274,25 @@
         });
       }
 
-      // place: all
-      if (typeof ret['vals']['places'] !== "undefined" && ret['vals']['places'] == 'all') {
+      if (ret.isEdit) {
+        var selected = new Set(ret.selectedPlaces);
+        var all = String(ret.vals.places).trim().toLowerCase() === 'all';
         document.querySelectorAll('.places').forEach(function(place) {
-          place.checked = true;
+          place.checked = all || selected.has(place.value);
         });
+        originalPlaces = JSON.stringify(selectedPlaces());
       }
-      
+
       // checkboxes
       (function restoreChecksFast(){
-        var ids = ['testId','checked','techs','places'];
+        var ids = ['testId','checked','techs'];
         var vset = new Set();
         for (var i = 0; i < ids.length; i++) {
           var v = ret.vals && ret.vals[ids[i]];
           if (!v) continue;
           String(v).split(',').forEach(function(x){ vset.add(x.trim()); });
         }
-        document.querySelectorAll('input[type="checkbox"]').forEach(function(el){
+        document.querySelectorAll('.criteria-chk, .tech-chk').forEach(function(el){
           if (vset.has(el.value)) el.checked = true;
         });
       })();
@@ -337,12 +347,7 @@
         return input.value;
       });
 
-      var places = Array.from(
-        document.querySelectorAll('#places input:checked')
-      ).map(function(input) {
-        return input.value;
-      });
-
+      var places = selectedPlaces();
       var issueVisibility = document.getElementById('issue-solved').checked ? 'on' : 'off';
 
       var vals = [
@@ -354,7 +359,7 @@
         document.getElementById('explanation').value,
         checked.join(','),
         techs.join(','),
-        places.join(','),
+        JSON.stringify(places) === originalPlaces ? null : places,
         document.getElementById('memo').value
       ];
 

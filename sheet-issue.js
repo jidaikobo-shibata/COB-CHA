@@ -118,6 +118,7 @@ function dialogValueIssue() {
     }
   }
 
+  ret.selectedPlaces = parseIssuePlaces(ret.vals.places);
   return ret;
 }
 
@@ -220,7 +221,7 @@ function applyIssue(vals) {
 
   // vals:
   // [0]=ID, [1]=Name, [2]=Solved, [3]=Type, [4]=HTML, [5]=Explanation,
-  // [6]=Criteria, [7]=Techniques, [8]=Places(comma), [9]=Memo
+  // [6]=Criteria, [7]=Techniques, [8]=Selected URLs (null keeps the stored field), [9]=Memo
   var rawIssueId = String(vals[0] || '').trim();
   var isEdit = rawIssueId != '';
   var requestedIssueId = Number(rawIssueId);
@@ -228,12 +229,11 @@ function applyIssue(vals) {
     return getUiLang('invalid-issue-id', 'Invalid Issue ID.');
   }
 
-  // Places
-  var totalSheets = getAllSheets().length;
-  var placesNormalized = vals[8];
-  if (placesNormalized && String(placesNormalized).split(",").length === totalSheets) {
-    placesNormalized = "all";
-  }
+  // Older open dialogs may still send a comma-separated string.
+  var keepPlaces = isEdit && vals[8] === null;
+  var placesNormalized = keepPlaces ? null : formatIssuePlaces(
+    Array.isArray(vals[8]) ? vals[8] : parseIssuePlaces(vals[8]), getAllSheets()
+  );
 
   var lock = LockService.getDocumentLock();
   if (!lock.tryLock(10000)) {
@@ -263,7 +263,7 @@ function applyIssue(vals) {
       issueId = getNextIssueId(dataObj);
     }
 
-    // write once
+    // Preserve legacy formatting and unlisted URLs on unrelated edits.
     var row = [
       issueId,        // Col 1: ID
       vals[1],        // Col 2: Name
@@ -273,7 +273,7 @@ function applyIssue(vals) {
       vals[5],        // Col 6: Explanation
       vals[6],        // Col 7: Criteria
       vals[7],        // Col 8: Techniques
-      placesNormalized, // Col 9: Places
+      keepPlaces ? dataObj[targetRow - 1][8] : placesNormalized,
       vals[9]         // Col10: Memo
     ];
     for (var i = 1; i < row.length; i++) {

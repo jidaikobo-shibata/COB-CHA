@@ -1562,6 +1562,29 @@ runCheck('Issue URL compatibility and all-page selection', () => {
   assert.equal(c.issueAppliesToUrl(mixed, 'https://example.org/a'), false);
 });
 
+runCheck('Issue edits preserve unchanged legacy places', () => {
+  const c = recordContext();
+  const original = 'https://example.org/a, https://example.org/b';
+  const rows = [['ID'], [3, 'old', '', '', '', '', '', '', original, '']];
+  const sheet = {
+    getDataRange: () => ({getValues: () => rows}),
+    getRange: row => ({setValues: values => { rows[row - 1] = values[0]; }})
+  };
+  c.getSpreadSheet = () => ({getSheetByName: () => sheet});
+  c.LockService = {getDocumentLock: () => ({tryLock: () => true, releaseLock() {}})};
+  c.ensureGlobalIssueRules = () => {};
+  c.getAllSheets = () => ['https://example.org/a,b', 'https://example.org/b'];
+  c.getUrlFromSheet = page => page;
+  const edit = places => c.applyIssue([3, 'new', '', '', '', '', '', '', places, 'memo']);
+  edit(null);
+  assert.equal(rows[1][8], original);
+  assert.equal(rows[1][9], 'memo');
+  edit(['https://example.org/a,b']);
+  assert.equal(rows[1][8], '"https://example.org/a,b"');
+  edit([]);
+  assert.equal(rows[1][8], '');
+});
+
 runCheck('Issue ID allocation and edit targeting', () => {
   const context = {};
   vm.createContext(context);
