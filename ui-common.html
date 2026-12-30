@@ -49,16 +49,29 @@ function showRequestError(error, retry) {
   if (!box) {
     box = document.createElement('div');
     box.id = 'request-error';
-    box.setAttribute('role', 'alert');
+    var alert = document.createElement('span');
+    alert.setAttribute('role', 'alert');
+    box.append(alert);
     document.body.prepend(box);
   }
   var message = t('request-failed', 'The request failed. Please try again.');
-  box.textContent = message + (error && error.message ? ' ' + error.message : '');
-  if (retry) {
+  box.hidden = false;
+  box.firstElementChild.textContent = message + (error && error.message ? ' ' + error.message : '');
+  var existing = box.querySelector('button');
+  if (existing) {
+    if (retry) existing.removeAttribute('aria-disabled');
+    else existing.remove();
+  }
+  if (retry && !existing) {
     var button = document.createElement('button');
     button.type = 'button';
     button.textContent = t('retry-request', 'Retry');
-    button.addEventListener('click', retry);
+    button.addEventListener('click', function() {
+      if (button.getAttribute('aria-disabled') === 'true') return;
+      button.setAttribute('aria-disabled', 'true');
+      box.firstElementChild.textContent = t('in-progress', 'In progress');
+      retry(button);
+    });
     box.append(button);
   }
   box.scrollIntoView({block: 'nearest'});
@@ -66,13 +79,13 @@ function showRequestError(error, retry) {
 
 function clearRequestError() {
   var box = document.getElementById('request-error');
-  if (box) box.replaceChildren();
+  if (box) box.remove();
 }
 
 // Only retry reads. Unloaded dialogs must never submit their empty defaults.
 function loadDialogData(buttonId, request, render) {
-  function load() {
-    progressIndicator(buttonId, 'progress-loading', true);
+  function load(retryButton) {
+    progressIndicator(buttonId, 'progress-loading', true, !!retryButton);
     function fail(error) {
       progressIndicator('', 'progress-loading', false);
       showRequestError(error, load);
@@ -82,6 +95,17 @@ function loadDialogData(buttonId, request, render) {
         try {
           render(data);
           progressIndicator(buttonId, 'progress-loading', false);
+          if (retryButton) {
+            if (document.activeElement === retryButton) {
+              var target = document.querySelector('#issue-name, #criteria input, #lump-filter, #issues a, h1') ||
+                document.getElementById(buttonId);
+              if (target) {
+                if (target.tagName === 'H1') target.tabIndex = -1;
+                target.focus();
+              }
+            }
+            clearRequestError();
+          }
         } catch (error) {
           fail(error);
         }
@@ -140,12 +164,12 @@ function showStatusAndFin(msg, buttonId) {
  * @param Bool on
  * @return Void
  */
-function progressIndicator(buttonId, indicatorId, on) {
+function progressIndicator(buttonId, indicatorId, on, keepRetry) {
   var button = document.getElementById(buttonId);
   var indicator = indicatorId ? document.getElementById(indicatorId) : null;
 
   if (on) {
-    clearRequestError();
+    if (!keepRetry) clearRequestError();
     if (button) button.disabled = true;
     if (indicator) {
       var msg = t('in-progress','in progress');

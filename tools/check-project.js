@@ -415,7 +415,8 @@ runCheck('Japanese success criterion name sets', () => {
 
 runCheck('Failed requests release controls and report errors locally', () => {
   const button = {dataset: {}};
-  const box = {replaceChildren() {}, scrollIntoView() {}};
+  const box = {firstElementChild: {}, remove() {}, scrollIntoView() {},
+    querySelector() { return this.retry; }};
   const runner = {
     withFailureHandler(fn) { this.fail = fn; return this; },
     withSuccessHandler(fn) { this.done = fn; return this; },
@@ -431,7 +432,7 @@ runCheck('Failed requests release controls and report errors locally', () => {
   assert.equal(calls, 1);
   runner.fail(new Error('offline'));
   assert.equal(button.disabled, false);
-  assert.match(box.textContent, /offline/);
+  assert.match(box.firstElementChild.textContent, /offline/);
   c.runOnce('save', '', send);
   runner.done();
   assert.equal(calls, 2);
@@ -445,15 +446,29 @@ runCheck('Failed requests release controls and report errors locally', () => {
   assert.equal(button.disabled, false);
   assert.equal(result.textContent, 'OK');
   let retry;
-  c.document.createElement = () => ({addEventListener: (_, fn) => { retry = fn; }});
-  box.append = () => {};
+  c.document.createElement = () => ({
+    addEventListener: (_, fn) => { retry = fn; },
+    setAttribute(key, value) { this[key] = value; },
+    getAttribute(key) { return this[key]; },
+    removeAttribute(key) { delete this[key]; }
+  });
+  box.append = el => { box.retry = el; };
+  c.document.querySelector = () => null;
+  button.focus = () => { c.document.activeElement = button; };
   let loaded;
   c.loadDialogData('save', send, value => { loaded = value; });
   runner.fail(new Error('no data'));
   assert.equal(button.disabled, true);
   assert.equal(loaded, undefined);
+  c.document.activeElement = box.retry;
+  retry();
+  retry();
+  assert.equal(calls, 4);
+  runner.fail(new Error('still offline'));
+  assert.equal(c.document.activeElement, box.retry);
   retry();
   runner.done('restored');
+  assert.equal(c.document.activeElement, button);
   assert.equal(loaded, 'restored');
   assert.equal(button.disabled, false);
 });
