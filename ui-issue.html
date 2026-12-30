@@ -82,10 +82,6 @@
       });
     });
     
-    /**
-     * set default value
-     * @param {Object} ret
-     */
     var originalPlaces = null;
 
     function selectedPlaces() {
@@ -367,20 +363,11 @@
         'apply-issue',
         'progress-loading',
         function(run){
-          run
-            .withSuccessHandler(function(msg) {
-              run
-                .withSuccessHandler(function(){ google.script.host.close(); })
-                .withFailureHandler(function(){ /* keep dialog if alert fails */ })
-                .showAlert(msg);
-            })
-            .withFailureHandler(function(err) {
-              var m = (err && err.message) ? err.message : 'Failed to apply.';
-              run.showAlert(m);
-            })
-            .applyIssue(vals);
+          run.applyIssue(vals);
         },
-        12000 // optional timeout
+        function(msg) {
+          showSavedMessage(msg, 'apply-issue');
+        }
       );
     }
 

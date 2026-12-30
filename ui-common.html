@@ -43,24 +43,61 @@ function applyI18n(dictParam, rootParam) {
   });
 }
 
-/**
- * Show Status and turn off its progress
- * @param String msg
- * @param String buttonId
- * @return Void
- */
-function showStatusAndFin(msg, buttonId) {
-  if (msg == "") return;
+// Report failures locally so a failed connection does not hide the message.
+function showRequestError(error, retry) {
+  var box = document.getElementById('request-error');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'request-error';
+    box.setAttribute('role', 'alert');
+    document.body.prepend(box);
+  }
+  var message = t('request-failed', 'The request failed. Please try again.');
+  box.textContent = message + (error && error.message ? ' ' + error.message : '');
+  if (retry) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = t('retry-request', 'Retry');
+    button.addEventListener('click', retry);
+    box.append(button);
+  }
+  box.scrollIntoView({block: 'nearest'});
+}
+
+function clearRequestError() {
+  var box = document.getElementById('request-error');
+  if (box) box.replaceChildren();
+}
+
+function requestFailure(buttonId, indicatorId) {
+  return function(error) {
+    progressIndicator(buttonId, indicatorId || 'progress-' + buttonId, false);
+    showRequestError(error);
+  };
+}
+
+// A failed notification must not cause a second submission.
+function showSavedMessage(msg, buttonId) {
+  document.getElementById(buttonId).disabled = true;
   google.script.run
-    .withSuccessHandler(
-      function(ret) {
-        progressIndicator(ret['buttonId'], 'progress-'+ret['buttonId'], false);
-      })
-    .withFailureHandler(
-      function(ret) {
-        progressIndicator(ret['buttonId'], 'progress-'+ret['buttonId'], false);
-      })
-    .showAlert(msg, buttonId);
+    .withSuccessHandler(function() { google.script.host.close(); })
+    .withFailureHandler(function() {
+      var result = document.createElement('p');
+      result.setAttribute('role', 'status');
+      result.textContent = msg;
+      document.body.prepend(result);
+      progressIndicator('', 'progress-' + buttonId, false);
+      result.scrollIntoView({block: 'nearest'});
+    }).showAlert(msg);
+}
+
+function showStatusAndFin(msg, buttonId) {
+  function finish() {
+    progressIndicator(buttonId, 'progress-' + buttonId, false);
+  }
+  if (!msg) return finish();
+  google.script.run.withSuccessHandler(finish)
+    .withFailureHandler(requestFailure(buttonId)).showAlert(msg, buttonId);
 }
 
 /**
@@ -75,6 +112,7 @@ function progressIndicator(buttonId, indicatorId, on) {
   var indicator = indicatorId ? document.getElementById(indicatorId) : null;
 
   if (on) {
+    clearRequestError();
     if (button) button.disabled = true;
     if (indicator) {
       var msg = t('in-progress','in progress');
@@ -93,47 +131,37 @@ function progressIndicator(buttonId, indicatorId, on) {
   }
 }
 
-/**
- * @param {string} buttonId     - The ID of the button element.
- * @param {string} indicatorId  - The ID of the progress indicator element (optional, '' if none).
- * @param {function} serverCall - A function that receives the `google.script.run` object.
- *                                Example: (run) => { run.myServerFunction(); }
- * @param {number} [timeoutMs=10000] - Failsafe timeout in milliseconds (default: 10 seconds).
- * @returns {void}
- */
-function runOnce(buttonId, indicatorId, serverCall, timeoutMs) {
-  const button = document.getElementById(buttonId);
-  if (!button) return;
-
-  // Prevent repeated clicks if the button is already busy
-  if (button.dataset.busy === 'true') return;
-
+// Keep the action disabled until the server responds, even during a confirmation.
+function runOnce(buttonId, indicatorId, serverCall, onSuccess) {
+  var button = document.getElementById(buttonId);
+  if (!button || button.disabled) return;
   button.dataset.busy = 'true';
   progressIndicator(buttonId, indicatorId, true);
-
-  // Safety timeout in case the server never responds
-  const TIMER = setTimeout(() => {
-    button.dataset.busy = 'false';
+  function finish() {
+    delete button.dataset.busy;
     progressIndicator(buttonId, indicatorId, false);
-  }, timeoutMs || 10000);
-
-  // Called when the server responds (success or failure)
-  function done() {
-    clearTimeout(TIMER);
-    button.dataset.busy = 'false';
-    progressIndicator(buttonId, indicatorId, false);
+    if (buttonId === 'set-additional-criteria' && typeof updatePanelControls === 'function') {
+      updatePanelControls();
+    }
   }
-
-  // Execute the server call with success/failure handlers attached
-  serverCall(
-    google.script.run
-      .withSuccessHandler(done)
-      .withFailureHandler(done)
-  );
+  function fail(error) {
+    finish();
+    showRequestError(error);
+  }
+  try {
+    serverCall(google.script.run.withFailureHandler(fail).withSuccessHandler(function(value) {
+      finish();
+      if (onSuccess) onSuccess(value);
+    }));
+  } catch (error) {
+    fail(error);
+  }
 }
 </script>
 
 <style>
+#request-error:not(:empty) { padding: .5em; border: 1px solid; overflow-wrap: anywhere; }
+#request-error button { margin-left: .5em; }
 body
 {
   padding: 10px;

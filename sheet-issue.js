@@ -210,13 +210,13 @@ function getNextIssueId(dataObj) {
  */
 function applyIssue(vals) {
   if (!Array.isArray(vals) || vals.length < 10) {
-    return getUiLang('invalid-input', 'Invalid input.');
+    throw new Error(getUiLang('invalid-input', 'Invalid input.'));
   }
 
   var ss = getSpreadSheet();
   var sheet = ss.getSheetByName(gIssueSheetName);
   if (!sheet) {
-    return getUiLang('issue-sheet-not-exists', 'Issue sheet does not exist.');
+    throw new Error(getUiLang('issue-sheet-not-exists', 'Issue sheet does not exist.'));
   }
 
   // vals:
@@ -226,7 +226,7 @@ function applyIssue(vals) {
   var isEdit = rawIssueId != '';
   var requestedIssueId = Number(rawIssueId);
   if (isEdit && (!Number.isInteger(requestedIssueId) || requestedIssueId < 1)) {
-    return getUiLang('invalid-issue-id', 'Invalid Issue ID.');
+    throw new Error(getUiLang('invalid-issue-id', 'Invalid Issue ID.'));
   }
 
   // Older open dialogs may still send a comma-separated string.
@@ -237,10 +237,10 @@ function applyIssue(vals) {
 
   var lock = LockService.getDocumentLock();
   if (!lock.tryLock(10000)) {
-    return getUiLang(
+    throw new Error(getUiLang(
       'operation-busy',
       'Another operation is in progress. Please try again.'
-    );
+    ));
   }
 
   try {
@@ -251,10 +251,10 @@ function applyIssue(vals) {
     if (isEdit) {
       var matchedRows = getIssueRowsById(dataObj, requestedIssueId);
       if (matchedRows.length == 0) {
-        return getUiLang('issue-not-found', 'Issue was not found.');
+        throw new Error(getUiLang('issue-not-found', 'Issue was not found.'));
       }
       if (matchedRows.length > 1) {
-        return getUiLang('duplicate-issue-id', 'Duplicate Issue IDs were found.');
+        throw new Error(getUiLang('duplicate-issue-id', 'Duplicate Issue IDs were found.'));
       }
       targetRow = matchedRows[0];
       issueId = requestedIssueId;

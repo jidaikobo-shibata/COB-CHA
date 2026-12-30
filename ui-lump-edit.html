@@ -55,19 +55,8 @@
       var is_append = document.getElementById('lump-is_append').value == '1';
 
       google.script.run
-        .withSuccessHandler(function(msg) {
-          google.script.run
-            .withSuccessHandler(function() {
-              google.script.host.close();
-            })
-            .withFailureHandler(function() {
-              google.script.host.close();
-            })
-            .showAlert(msg, 'do-lump-edit');
-        })
-        .withFailureHandler(function() {
-          showStatusAndFin('Failed', 'do-lump-edit');
-        })
+        .withSuccessHandler(function(msg) { showSavedMessage(msg, 'do-lump-edit'); })
+        .withFailureHandler(requestFailure('do-lump-edit'))
         .doLumpEditWithFilter(row, col, vals, is_append, filterKey);
     }
   </script>

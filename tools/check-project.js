@@ -413,6 +413,36 @@ runCheck('Japanese success criterion name sets', () => {
   }
 });
 
+runCheck('Failed requests release controls and report errors locally', () => {
+  const button = {dataset: {}};
+  const box = {replaceChildren() {}, scrollIntoView() {}};
+  const runner = {
+    withFailureHandler(fn) { this.fail = fn; return this; },
+    withSuccessHandler(fn) { this.done = fn; return this; },
+    showAlert() {}
+  };
+  const c = vm.createContext({window: {}, google: {script: {run: runner}},
+    document: {getElementById: id => ({save: button, 'request-error': box})[id]}});
+  vm.runInContext(extractInlineScripts(read('ui-common.html'))[0], c);
+  let calls = 0;
+  const send = () => { calls++; };
+  c.runOnce('save', '', send);
+  c.runOnce('save', '', send);
+  assert.equal(calls, 1);
+  runner.fail(new Error('offline'));
+  assert.equal(button.disabled, false);
+  assert.match(box.textContent, /offline/);
+  c.runOnce('save', '', send);
+  runner.done();
+  assert.equal(calls, 2);
+  assert.equal(button.disabled, false);
+  button.disabled = true;
+  c.showStatusAndFin('OK', 'save');
+  runner.fail(new Error('alert unavailable'));
+  assert.equal(button.disabled, false);
+  assert.match(box.textContent, /alert unavailable/);
+});
+
 runCheck('Panel settings and visibility', () => {
   const elements = {};
   const icl = {};

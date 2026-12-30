@@ -843,6 +843,8 @@ function getUiJa ()
     'page-number-accessible-prefix': 'ページ番号',
 
     // control-panel
+    'request-failed': '処理に失敗しました。もう一度お試しください。',
+    'retry-request': '再試行',
     'in-progress': '処理中',
     'control-panel-title': 'コントロールパネル',
 

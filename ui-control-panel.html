@@ -106,16 +106,12 @@
      * switch language status
      */
     function switchLanguageStatus() {
-      google.script.run
-        .withSuccessHandler(
-          function(lang) {
-            document.getElementById('lang').value = lang;
-          })
-        .withFailureHandler(
-          function(lang) {
-            document.getElementById('lang').value = lang;
-          })
-        .forceUpdateLang(document.getElementById('lang').value);
+      var select = document.getElementById('lang');
+      var lang = select.value;
+      select.value = window.LANG;
+      runOnce('lang', '', function(run) {
+        run.forceUpdateLang(lang);
+      });
     }
 
     /**
@@ -133,8 +129,7 @@
             document.getElementById('mark').value,
             getCriteriaNameSet()
           );
-        },
-        12000
+        }
       );
     }
 
@@ -149,10 +144,7 @@
           function(msg) {
             showStatusAndFin(msg, 'generate-config-sheet');
           })
-        .withFailureHandler(
-          function(msg) {
-            showStatusAndFin(msg, 'generate-config-sheet');
-          })
+        .withFailureHandler(requestFailure('generate-config-sheet'))
         .generateConfigSheet(
           document.getElementById('lang').value,
           document.getElementById('test-type').value,
@@ -177,10 +169,7 @@
           function(msg) {
             showStatusAndFin(msg, 'generate-url-list-sheet');
           })
-        .withFailureHandler(
-          function(msg) {
-            showStatusAndFin(msg, 'generate-url-list-sheet');
-          })
+        .withFailureHandler(requestFailure('generate-url-list-sheet'))
         .generateUrlListSheet();
     }
 
@@ -194,10 +183,7 @@
           function(msg) {
             showStatusAndFin(msg, 'generate-icl-template-sheet');
           })
-        .withFailureHandler(
-          function(msg) {
-            showStatusAndFin(msg, 'generate-icl-template-sheet');
-          })
+        .withFailureHandler(requestFailure('generate-icl-template-sheet'))
         .generateIclTplSheet(
           document.getElementById('icl-template-set').value,
           document.getElementById('test-type').value
@@ -215,10 +201,7 @@
           function(msg) {
             showStatusAndFin(msg, 'apply-sc-template')
           })
-        .withFailureHandler(
-          function(err) {
-            showStatusAndFin(err.message || String(err), 'apply-sc-template');
-          })
+        .withFailureHandler(requestFailure('apply-sc-template'))
         .applyScTemplate();
     }
     
@@ -233,10 +216,7 @@
           function(msg) {
             showStatusAndFin(msg, 'apply-icl-template');
           })
-        .withFailureHandler(
-          function(err) {
-            showStatusAndFin(err.message || String(err), 'apply-icl-template');
-          })
+        .withFailureHandler(requestFailure('apply-icl-template'))
         .applyIclTemplate();
     }
 
@@ -253,10 +233,7 @@
           function(rets) {
             showStatusAndFin(rets['msg'], rets['targetId']);
           })
-        .withFailureHandler(
-          function(rets) {
-            showStatusAndFin(rets['msg'], rets['targetId']);
-          })
+        .withFailureHandler(requestFailure(targetId))
         .generateSheets(
           sheets,
           document.getElementById('lang').value,
@@ -277,10 +254,7 @@
           function(msg) {
             showStatusAndFin(msg, 'apply-conformance-to-all')
           })
-        .withFailureHandler(
-          function(err) {
-            showStatusAndFin(err.message || String(err), 'apply-conformance-to-all');
-          })
+        .withFailureHandler(requestFailure('apply-conformance-to-all'))
         .applyConformanceToAll();
     }
     
@@ -295,10 +269,7 @@
           function(msg) {
             showStatusAndFin(msg, 'apply-target-icl-to-sc');
           })
-        .withFailureHandler(
-          function(err) {
-            showStatusAndFin(err.message || String(err), 'apply-target-icl-to-sc');
-          })
+        .withFailureHandler(requestFailure('apply-target-icl-to-sc'))
         .doApplyTargetIclToSc();
     }
 
@@ -316,10 +287,7 @@
             document.getElementById('lump-val').value = pos[2];
             progressIndicator('get-current-pos', 'progress-get-current-pos', false);
           })
-        .withFailureHandler(
-          function() {
-            showStatusAndFin('failed', 'get-current-pos');
-          })
+        .withFailureHandler(requestFailure('get-current-pos'))
         .getCurrentPos();
     }
 
@@ -339,8 +307,7 @@
             document.getElementById('lump-val').value,
             is_append
           );
-        },
-        12000
+        }
       );
     }
 
@@ -353,8 +320,7 @@
         'progress-add-edit-issue',
         function(run){
           run.openDialogIssue();
-        },
-        12000
+        }
       );
     }
 
@@ -367,8 +333,7 @@
         'progress-show-issue',
         function(run){
           run.showDialog('ui-issuelist', 500, 400, t('issue-list', 'Issue List'));
-        },
-        12000
+        }
       );
     }
 
@@ -383,10 +348,7 @@
           function(msg) {
             showStatusAndFin(msg, 'generate-report');
           })
-        .withFailureHandler(
-          function(msg) {
-            showStatusAndFin(msg, 'generate-report');
-          })
+        .withFailureHandler(requestFailure('generate-report'))
         .generateReportSheet(document.getElementById('evaluate-level').value, '');
     }
     
@@ -401,10 +363,7 @@
           function(msg) {
             showStatusAndFin(msg, 'evaluate-sc');
           })
-        .withFailureHandler(
-          function(err) {
-            showStatusAndFin(err.message || String(err), 'evaluate-sc');
-          })
+        .withFailureHandler(requestFailure('evaluate-sc'))
         .evaluateSc();
     }
 
@@ -419,10 +378,7 @@
           function(msg) {
             showStatusAndFin(msg, 'evaluate-icl');
           })
-        .withFailureHandler(
-          function(err) {
-            showStatusAndFin(err.message || String(err), 'evaluate-icl');
-          })
+        .withFailureHandler(requestFailure('evaluate-icl'))
         .evaluateIcl(
           document.getElementById('lang').value,
           document.getElementById('test-type').value,
@@ -443,10 +399,7 @@
           function(ret) {
             showStatusAndFin(ret['msg'], ret['id']);
           })
-        .withFailureHandler(
-          function(ret) {
-            showStatusAndFin(ret['msg'], ret['id']);
-          })
+        .withFailureHandler(requestFailure(id))
         .resetSheets(isAll);
     }
   </script>
