@@ -307,8 +307,8 @@
             showStatusAndFin(msg, 'apply-sc-template')
           })
         .withFailureHandler(
-          function(msg) {
-            showStatusAndFin(msg, 'apply-sc-template')
+          function(err) {
+            showStatusAndFin(err.message || String(err), 'apply-sc-template');
           })
         .applyScTemplate();
     }
@@ -325,8 +325,8 @@
             showStatusAndFin(msg, 'apply-icl-template');
           })
         .withFailureHandler(
-          function(msg) {
-            showStatusAndFin(msg, 'apply-icl-template');
+          function(err) {
+            showStatusAndFin(err.message || String(err), 'apply-icl-template');
           })
         .applyIclTemplate();
     }
@@ -369,8 +369,8 @@
             showStatusAndFin(msg, 'apply-conformance-to-all')
           })
         .withFailureHandler(
-          function() {
-            showStatusAndFin('failed', 'apply-conformance-to-all');
+          function(err) {
+            showStatusAndFin(err.message || String(err), 'apply-conformance-to-all');
           })
         .applyConformanceToAll();
     }
@@ -387,8 +387,8 @@
             showStatusAndFin(msg, 'apply-target-icl-to-sc');
           })
         .withFailureHandler(
-          function() {
-            showStatusAndFin('failed', 'apply-target-icl-to-sc');
+          function(err) {
+            showStatusAndFin(err.message || String(err), 'apply-target-icl-to-sc');
           })
         .doApplyTargetIclToSc();
     }
@@ -493,8 +493,8 @@
             showStatusAndFin(msg, 'evaluate-sc');
           })
         .withFailureHandler(
-          function(msg) {
-            showStatusAndFin(msg, 'evaluate-sc');
+          function(err) {
+            showStatusAndFin(err.message || String(err), 'evaluate-sc');
           })
         .evaluateSc();
     }
@@ -511,8 +511,8 @@
             showStatusAndFin(msg, 'evaluate-icl');
           })
         .withFailureHandler(
-          function(msg) {
-            showStatusAndFin(msg, 'evaluate-icl');
+          function(err) {
+            showStatusAndFin(err.message || String(err), 'evaluate-icl');
           })
         .evaluateIcl(
           document.getElementById('lang').value,

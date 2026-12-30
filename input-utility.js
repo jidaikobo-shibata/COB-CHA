@@ -21,7 +21,7 @@ function applyConformanceToAll() {
   if (
     activeSheet.getName() !== gScTplSheetName &&
     activeSheet.getName() !== gIclTplSheetName &&
-    activeSheet.getName().charAt(0) === '*'
+    !isRecordSheet(activeSheet)
   ) {
     return getUiLang('current-sheet-is-not-for-webpage', 'Current sheet is not for webpage');
   }
@@ -30,7 +30,7 @@ function applyConformanceToAll() {
   var mark = getProp('mark');
 
   // SC template
-  if (activeSheet.getName() === gScTplSheetName || activeSheet.getName().charAt(0) !== '*') {
+  if (activeSheet.getName() !== gIclTplSheetName) {
     for (var i = 1; i <= getUsingCriteria().length; i++) {
       vals.push([mark[2]]);
     }
@@ -162,6 +162,7 @@ function getCurrentPos() {
  * @return {Void}
  */
 function openLumpEditDialog(row, col, vals, is_append) {
+  if (!getSheetIfExists(gUrlListSheetName)) return showAlert(missingUrlListMessage());
   var title = getUiLang('lump-edit', 'Lump Edit');
   var templateVars = {
     'row': row,
@@ -299,13 +300,14 @@ function doLumpEditWithFilter(row, col, vals, is_append, filterKey) {
 
   var n = 0;
 
+  var marks = is_append ? getProp('mark') : [];
   sheets.forEach(function(sh){
     if (is_append) {
       var targetvals = sh.getRange(row, col, arr.length, arr[0].length).getValues();
 
       for (var r = 0; r < arr.length; r++) {
         for (var c = 0; c < arr[0].length; c++) {
-          if (targetvals[r][c].toString().length == 1) continue;
+          if (marks.indexOf(String(targetvals[r][c])) !== -1) continue;
           if (targetvals[r][c].toString() == arr[r][c].toString()) continue;
           if (targetvals[r][c].toString().length == 0) {
             targetvals[r][c] = arr[r][c].toString();

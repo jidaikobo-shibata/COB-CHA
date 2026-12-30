@@ -216,7 +216,6 @@ var gRelTechsAndCriteria = {
 /**
  * global variables
  */
-var gFallbackSheetName  = '*Fallback';
 var gConfigSheetName    = '*Config';
 var gReportSheetName    = '*Report';
 var gResultSheetName    = '*Result';

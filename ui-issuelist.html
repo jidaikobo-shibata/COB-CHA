@@ -34,7 +34,7 @@
           function(vals) {
             var heading = document.querySelector('h1');
             if (vals['url'] == '') {
-              heading.textContent = t('no-target-url-found','no target url found');
+              heading.textContent = vals.message || t('no-target-url-found','no target url found');
             } else {
               heading.textContent = vals['url'];
               if (vals['issues'].length == 0) {

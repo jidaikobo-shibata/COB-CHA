@@ -116,7 +116,6 @@ function evaluateSc() {
   var mark = getProp('mark');
   var mT = mark[2];
   var mF = mark[3];
-  var mD = mark[1];
 
   // formulras
   var startRow = 3;
@@ -139,7 +138,7 @@ function evaluateSc() {
     each.push('=HYPERLINK("#gid='+allSheets[i].getSheetId()+'","'+targetSheet+'")');
     each.push(tabulateF);
 
-    var chks = fetchEachResults(type, allSheets[i], criteria, mT, mF, mD);
+    var chks = fetchEachResults(type, allSheets[i], criteria, mark);
     for (var j = 0; j < chks.length; j++) {
       var checkMark = Array.isArray(chks[j]) ? chks[j][0] : chks[j];
       each.push(checkMark);
@@ -187,12 +186,10 @@ function evaluateSc() {
  * @param String type
  * @param Object sheet
  * @param Array criteria
- * @return String mT
- * @return String mF
- * @return String mD
+ * @param Array marks
  * @return Array
  */
-function fetchEachResults(type, sheet, criteria, mT, mF, mD) {
+function fetchEachResults(type, sheet, criteria, marks) {
   // WCAG 2.0/2.1/2.2
   if (type != 'tt20') {
     return sheet.getRange(5, 2, criteria.length, 1).getValues();
@@ -200,49 +197,15 @@ function fetchEachResults(type, sheet, criteria, mT, mF, mD) {
   
   // Trusted Tester
   var chks = sheet.getRange(5, 1, getUsingCriteria().length, 2).getValues();
-  var tmp = {};
-  var tmp2 = {};
-  var ret = [];
-  
-  for (var i = 0; i < chks.length; i++) {
-    var testId = chks[i][0];
-    var chk = chks[i][1];
-    for (var key in gRelTtAndCriteria) {
-      if (gRelTtAndCriteria[key].indexOf(testId) == -1) continue;
-      if (typeof tmp[key] === "undefined") tmp[key] = [];
-      tmp[key].push(chk);
-    }
-  }
-
-  // union  
-  for (var key in tmp) {
-    // at least one Fail found
-    if (tmp[key].indexOf(mF) >= 0) {
-      tmp2[key] = mF;
-      continue;
-    }
-
-    // No comformance and No N/A (find blank and '?')
-    if (tmp[key].indexOf(mT) == -1 && tmp[key].indexOf(mD) == -1) {
-      tmp2[key] = '?';
-      continue;
-    }
-    
-    // No comformance and N/A (N/A Only)
-    if (tmp[key].indexOf(mT) == -1 && tmp[key].indexOf(mD) >= 0) {
-      tmp2[key] = mD;
-      continue;
-    }
-
-    tmp2[key] = mT;
-  }
-  
-  // order
-  for (var key in gRelTtAndCriteria) {
-    ret.push(tmp2[key]);
-  }
-
-  return ret;
+  var byTest = {};
+  chks.forEach(function(row) { byTest[row[0]] = row[1]; });
+  return criteria.map(function(criterion) {
+    var tests = gRelTtAndCriteria[criterion[1]];
+    if (!tests || !tests.length) return marks[0];
+    return summarizeEvaluationMarks(tests.map(function(id) {
+      return byTest[id] || marks[0];
+    }), marks);
+  });
 }
 
 /**

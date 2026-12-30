@@ -30,7 +30,6 @@
  * - getActiveSheet
  * - getAllSheets
  * - resetSheets
- * - deleteFallbacksheet
  * - isSheetExist
  * - getSheetIfExists
  * - generateSheetIfNotExists
@@ -753,23 +752,41 @@ function getActiveSheet() {
 };
 
 /**
- * Get All sheets
- * @return Object
+ * Explain why page operations cannot proceed without the URL list.
+ */
+function missingUrlListMessage() {
+  return getUiLang('no-target-sheet-exists', 'Sheet (%s) does not exist.')
+    .replace('%s', gUrlListSheetName);
+}
+
+/**
+ * Record sheets in tab order. The lump-edit flag does not limit aggregation.
  */
 function getAllSheets() {
   if (getAllSheets.ss) return getAllSheets.ss;
   var ss = getSpreadSheet();
-  var all = ss.getSheets();
-
-  var ret = [];
-  for (var i = 0; i < all.length; i++) {
-    if (String(all[i].getName()).charAt(0) == '*') continue;
-    ret.push(all[i]);
+  var list = ss.getSheetByName(gUrlListSheetName);
+  if (!list) {
+    throw new Error(missingUrlListMessage());
   }
-
-  getAllSheets.ss = ret;
+  var last = list.getLastRow();
+  var rows = last < 2 ? [] : list.getRange(2, 1, last - 1, 2).getValues();
+  var names = new Set();
+  rows.forEach(function(row) {
+    var name = String(row[0]).trim();
+    if (/^[0-9]+$/.test(name) && String(row[1]).trim()) names.add(name);
+  });
+  getAllSheets.ss = ss.getSheets().filter(function(sheet) {
+    return names.has(sheet.getName());
+  });
   return getAllSheets.ss;
-};
+}
+
+function isRecordSheet(sheet) {
+  return getAllSheets().some(function(record) {
+    return record.getSheetId() === sheet.getSheetId();
+  });
+}
 
 /**
  * Get selected sheets.
@@ -784,7 +801,7 @@ function getSelectedSheets(filterKey) {
 
   var ss = getSpreadSheet();
   var sheet = ss.getSheetByName(gUrlListSheetName);
-  if (!sheet) return [];
+  if (!sheet) throw new Error(missingUrlListMessage());
 
   var lastRow = sheet.getLastRow();
   var lastCol = sheet.getLastColumn();
@@ -861,41 +878,30 @@ function getUrlSheetHeadersWithCount() {
  * @return String
  */
 function resetSheets(isAll) {
-  var id = isAll ? 'reset-all-sheets' : 'reset-record-sheets';
-  var msg = getUiLang('reset-caution', 'CAUTION: Reset Sheets?');
-  if(showConfirm(msg) != "OK") return {'msg':getUiLang('canceled', 'canceled'), 'id': id};
-
+  var all = isAll === true;
+  var id = all ? 'reset-all-sheets' : 'reset-record-sheets';
   var ss = getSpreadSheet();
-  var all = ss.getSheets();
-
-  deleteFallbacksheet();
-  ss.insertSheet(gFallbackSheetName, 0);
-
-  var count = 0;
-  for (var i = 0; i < all.length; i++) {
-    if (all[i].getName() == gFallbackSheetName) continue;
-    if (isAll === false && all[i].getName().charAt(0) == '*') continue;
-    if (all[i] == null) continue;
-    ss.deleteSheet(all[i]);
-    count++;
+  if (!all && !ss.getSheetByName(gUrlListSheetName)) {
+    return {id: id, msg: missingUrlListMessage()};
   }
-  var all2 = ss.getSheets();
-  if (all2.length > 1) {
-    deleteFallbacksheet();
+  var targets = all ? ss.getSheets() : getAllSheets();
+  if (!targets.length) {
+    return {id: id, msg: getUiLang('no-target-page-exists', 'No target page exists.')};
   }
+  var msg = getUiLang(id, all ? 'Delete all sheets' : 'Delete record sheets') +
+    ' (' + targets.length + ')\n' + getUiLang('reset-caution', 'CAUTION: Reset Sheets?');
+  if (showConfirm(msg) != 'OK') return {msg: getUiLang('canceled', 'canceled'), id: id};
 
+  // Keep a visible sheet while deleting the original tabs.
+  var targetIds = new Set(targets.map(function(sheet) { return sheet.getSheetId(); }));
+  if (all || !ss.getSheets().some(function(sheet) {
+    return !targetIds.has(sheet.getSheetId()) && !sheet.isSheetHidden();
+  })) ss.insertSheet();
+  targets.forEach(function(sheet) { ss.deleteSheet(sheet); });
   return {
-    'msg': getUiLang('sheet-deleted', "%s sheet(s) deleted.").replace("%s", count),
-    'id': id
+    msg: getUiLang('sheet-deleted', '%s sheet(s) deleted.').replace('%s', targets.length),
+    id: id
   };
-}
-
-/**
- * delete fallbacksheet
- * @return Void
- */
-function deleteFallbacksheet() {
-  deleteSheetIfExist(gFallbackSheetName);
 }
 
 /**
@@ -952,7 +958,6 @@ function generateSheetEvenIfAlreadyExists(sheetName) {
     ss.deleteSheet(targetSheet);
   }
   var sheet = ss.insertSheet(sheetName, 0);
-  deleteFallbacksheet();
   return sheet;
 }
 
@@ -997,7 +1002,6 @@ function prepareTargetSheet(sheetName, defaults, header) {
     }
     sheet.autoResizeColumn(1);
   }
-  deleteFallbacksheet();
   return sheet;
 }
 

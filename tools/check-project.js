@@ -2,6 +2,7 @@
 
 'use strict';
 
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -409,6 +410,109 @@ runCheck('Japanese success criterion name sets', () => {
       'Japanese success criterion name sets',
       'the JIS name preference must be persisted and restored in the panel'
     );
+  }
+});
+
+function recordContext() {
+  const context = vm.createContext({});
+  for (const file of ['vals-basic.js', 'COB-CHA.js', 'sheet-record.js',
+    'sheet-result.js', 'input-utility.js', 'sheet-issue.js']) {
+    vm.runInContext(read(file), context, {filename: file});
+  }
+  context.getUiLang = (_, fallback) => fallback;
+  context.showConfirm = () => 'OK';
+  return context;
+}
+
+runCheck('Registered pages and deletion boundaries', () => {
+  const c = recordContext();
+  const names = ['*URLs', '1', '2', '3', 'notes', '*Config'];
+  const tabs = names.map((name, id) => ({
+    getName: () => name, getSheetId: () => id, isSheetHidden: () => false
+  }));
+  const rows = [[1, 'url1', '', '', ''], [2, ' ', '', '', 'o'],
+    [3, 'url3', '', '', 'o'], ['notes', 'memo'], ['*Config', 'config']];
+  tabs[0].getLastRow = () => rows.length + 1;
+  tabs[0].getLastColumn = () => 5;
+  tabs[0].getRange = (row) => ({getValues: () => row === 1 ?
+    [['No.', 'URL', 'Title', 'Memo', 'Target']] : rows});
+  const ss = {
+    getSheets: () => tabs.slice(),
+    getSheetByName: name => tabs.find(tab => tab.getName() === name),
+    deleteSheet: tab => tabs.splice(tabs.indexOf(tab), 1),
+    insertSheet(...args) {
+      assert.equal(args.length, 0);
+      tabs.push({getName: () => 'default'});
+    }
+  };
+  c.getSpreadSheet = () => ss;
+  const list = sheets => Array.from(sheets, tab => tab.getName());
+  assert.deepEqual(list(c.getAllSheets()), ['1', '3']);
+  assert.deepEqual(list(c.getSelectedSheets()), ['3']);
+  c.showConfirm = () => 'CANCEL';
+  c.resetSheets(false);
+  assert.deepEqual(list(tabs), names);
+  c.showConfirm = () => 'OK';
+  c.resetSheets(false);
+  assert.deepEqual(list(tabs), ['*URLs', '2', 'notes', '*Config']);
+  tabs.shift();
+  delete c.getAllSheets.ss;
+  assert.match(c.resetSheets(false).msg, /[*]URLs/);
+  assert.deepEqual(list(tabs), ['2', 'notes', '*Config']);
+  c.resetSheets(true);
+  assert.deepEqual(list(tabs), ['default']);
+});
+
+runCheck('URL list gaps and page flags', () => {
+  const c = recordContext();
+  const rows = [[1, 'url1', '', 'first', '', 'o'], [2, '', '', 'keep', 'o', ''],
+    [3, 'url3', '', 'third', '', ''], [4, 'url4', '', 'fourth', '', 'o']];
+  const list = {
+    getLastRow: () => rows.length + 1,
+    getRange: (row, col, count, width) => ({
+      getValues: () => rows.map(r => r.slice(0, width)),
+      setValues: values => values.forEach((value, index) =>
+        rows[row - 2 + index].splice(col - 1, width, ...value))
+    })
+  };
+  c.getSpreadSheet = () => ({
+    getActiveSheet: () => ({activate() {}}),
+    getSheetByName: name => name === '*URLs' ? list : {getSheetId: () => name}
+  });
+  c.getUrlFromSheet = page => 'url' + page.getSheetId();
+  c.getTitleFromSheet = page => 'title' + page.getSheetId();
+  c.generateSheets('*URLs');
+  assert.deepEqual(rows[1], [2, '', '', 'keep', 'o', '']);
+  assert.deepEqual(rows.map(r => [r[2], r[3], r[5]]), [
+    ['title1', 'first', 'o'], ['', 'keep', ''], ['title3', 'third', ''],
+    ['title4', 'fourth', 'o']
+  ]);
+});
+
+runCheck('Trusted Tester incomplete checks and append protection', () => {
+  const c = recordContext();
+  c.getUsingCriteria = () => ['4.A', '4.B'];
+  for (const marks of [['?', '-', 'o', 'x'], ['NT', 'DNA', 'T', 'F']]) {
+    const [unknown, na, pass, fail] = marks;
+    const result = (a, b) => c.fetchEachResults('tt20', {
+      getRange: () => ({getValues: () => [['4.A', a], ['4.B', b]]})
+    }, [['A', '2.1.1']], marks)[0];
+    assert.equal(result(pass, ''), unknown);
+    assert.equal(result(unknown, na), unknown);
+    assert.equal(result(unknown, fail), fail);
+    assert.equal(result(na, na), na);
+    assert.equal(result(pass, na), pass);
+    let written;
+    c.getProp = () => marks;
+    c.getSelectedSheets = () => [{
+      getMaxRows: () => 10, getMaxColumns: () => 10,
+      getRange: () => ({
+        getValues: () => [[...marks, '有', '']],
+        setValues: values => { written = values[0]; }
+      })
+    }];
+    c.doLumpEditWithFilter(1, 1, Array(6).fill('note').join(';;'), true);
+    assert.deepEqual(written, [...marks, '有\nnote', 'note']);
   }
 });
 

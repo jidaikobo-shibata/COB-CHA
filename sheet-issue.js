@@ -167,10 +167,11 @@ function generateIssueSheet() {
  * @return Void
  */
 function openDialogIssue() {
+  if (!getSheetIfExists(gUrlListSheetName)) return showAlert(missingUrlListMessage());
   // to tell current page
   var activeSheet = getActiveSheet();
   var targetUrl = '';
-  if (activeSheet.getName().charAt(0) != '*') {
+  if (isRecordSheet(activeSheet)) {
     targetUrl = getUrlFromSheet(activeSheet);
   }
 
@@ -363,6 +364,7 @@ function issueAppliesToUrl(places, url) {
  */
 function setIssueList() {
   var ss = getSpreadSheet();
+  if (!ss.getSheetByName(gUrlListSheetName)) return {url: '', issues: [], message: missingUrlListMessage()};
   var issueSheet = ss.getSheetByName(gIssueSheetName);
   if (!issueSheet) return {'url': '', 'issues': []};
   var activeSheet = ss.getActiveSheet();
@@ -371,13 +373,13 @@ function setIssueList() {
   // target URL
   if (activeSheetName == gResultSheetName) {
     var targetRow = activeSheet.getActiveCell().getRow();
-    var url = activeSheet.getRange(targetRow, 1).getValue();
+    var pageName = String(activeSheet.getRange(targetRow, 1).getValue());
+    var page = getAllSheets().find(function(sheet) { return sheet.getName() === pageName; });
+    if (!page) return {url: '', issues: []};
+    var url = getUrlFromSheet(page);
   } else {
-    if (activeSheetName.charAt(0) == '*') {
-      return {'url': '', 'issues': []};
-    } else {
-      var url = getUrlFromSheet(activeSheet);
-    }
+    if (!isRecordSheet(activeSheet)) return {url: '', issues: []};
+    var url = getUrlFromSheet(activeSheet);
   }
 
   var dataObj = issueSheet.getDataRange().getValues();

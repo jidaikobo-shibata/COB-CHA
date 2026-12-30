@@ -65,9 +65,12 @@ function generateSheets(urlstr, lang, testType, level, targetId) {
     };
     var urls = urlListSheet.getRange(2, 1, lastRow - 1, 4).getValues();
 
-    // Ignore unused rows in the URL list.
-    urls = urls.filter(function(row) {
-      return row[1].toString().trim() != '';
+    // Keep original row positions so flags in F and later stay aligned.
+    var sourceRows = [];
+    urls = urls.filter(function(row, index) {
+      if (!String(row[1]).trim()) return false;
+      sourceRows.push(index + 2);
+      return true;
     });
     
     // sheetname check - check not a number
@@ -143,14 +146,17 @@ function generateSheets(urlstr, lang, testType, level, targetId) {
     added++;
   }
 
-  // update url list sheet
-  if (urlstr !== gScTplSheetName && urlsVals.length > 0) {
-    urlListSheet.getRange(2, 1, urlsVals.length, urlsVals[0].length).setValues(urlsVals);
+  // Write contiguous runs only. Leave gaps (including formulas) untouched.
+  if (urlstr !== gScTplSheetName) {
+    var start = 0;
+    for (var end = 1; end <= urlsVals.length; end++) {
+      if (sourceRows[end] === sourceRows[end - 1] + 1) continue;
+      urlListSheet.getRange(sourceRows[start], 1, end - start, 5)
+        .setValues(urlsVals.slice(start, end));
+      start = end;
+    }
   }
-  
-  // clean up
-  deleteFallbacksheet();
-  
+
   // return to the sheet that was active before generation
   returnSheet.activate();
   
