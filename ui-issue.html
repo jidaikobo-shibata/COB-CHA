@@ -244,7 +244,8 @@
           placeLinkArrow.setAttribute('d', 'M14 3h7v7M10 14 21 3');
           placeLinkIcon.append(placeLinkBox, placeLinkArrow);
           placeLinkText.className = 'skip';
-          placeLinkText.textContent = 'Open '+place;
+          placeLinkText.textContent = t('open-page-link', 'Open %s (new tab)')
+            .replace('%s', function() { return place; });
 
           placeLink.append(placeLinkIcon, placeLinkText);
           placeLinkCell.append(placeLink);

@@ -820,6 +820,8 @@ function getUiJa ()
     'criteria-name-set': '達成基準名',
     'symbol-using': '記号',
     'standard-using': '規格',
+    'test-method': '試験の方法',
+    'open-page-link': '%s を開く（新しいタブ）',
     'lang-using': '言語',
     'level': 'レベル',
     'date': '日付',
