@@ -804,6 +804,64 @@ function getUrlSheetHeadersWithCount() {
   return result;
 }
 
+// Document properties are shared by collaborators, but scoped to this spreadsheet.
+var gPlaceholderKey = 'cobcha.resetSheet';
+
+function rememberResetSheet_(sheet) {
+  var properties = PropertiesService.getDocumentProperties();
+  if (properties) properties.setProperty(gPlaceholderKey, JSON.stringify({
+    id: sheet.getSheetId(), name: sheet.getName()
+  }));
+}
+
+// Capture the candidate before inserting the first generated sheet. A recorded
+// identity takes precedence over name matching, even if the tab was replaced.
+function capturePlaceholder_(ss) {
+  var properties = PropertiesService.getDocumentProperties();
+  var saved = properties && properties.getProperty(gPlaceholderKey);
+  if (saved) return JSON.parse(saved);
+  var sheets = ss.getSheets();
+  if (sheets.length !== 1) return null;
+  var sheet = sheets[0];
+  if (!/^(?:シート|Sheet)\d+$/.test(sheet.getName())) return null;
+  return {id: sheet.getSheetId(), name: sheet.getName()};
+}
+
+function removePlaceholder_(candidate) {
+  if (!candidate) return;
+  try {
+    deleteUnusedPlaceholder_(candidate);
+  } catch (error) {
+    // Cleanup is optional. A protected tab must not invalidate successful generation.
+    console.warn('COB-CHA: placeholder cleanup skipped.');
+  }
+}
+
+function deleteUnusedPlaceholder_(candidate) {
+  var ss = getSpreadSheet();
+  var properties = PropertiesService.getDocumentProperties();
+  if (properties && properties.getProperty(gPlaceholderKey) === JSON.stringify(candidate)) {
+    properties.deleteProperty(gPlaceholderKey);
+  }
+  var sheet = ss.getSheetByName(candidate.name);
+  if (!sheet || sheet.getSheetId() !== candidate.id || sheet.isSheetHidden() ||
+      sheet.getLastRow() || sheet.getLastColumn()) return;
+  // Preserve non-cell content and avoid scanning large customized grids.
+  var rows = sheet.getMaxRows();
+  var cols = sheet.getMaxColumns();
+  if (rows * cols > 50000 || sheet.getCharts().length || sheet.getImages().length ||
+      sheet.getDrawings().length || sheet.getConditionalFormatRules().length ||
+      sheet.getFrozenRows() || sheet.getFrozenColumns() || sheet.getFilter()) return;
+  if (sheet.getProtections(SpreadsheetApp.ProtectionType.SHEET).length ||
+      sheet.getProtections(SpreadsheetApp.ProtectionType.RANGE).length) return;
+  var grid = sheet.getRange(1, 1, rows, cols);
+  if (grid.isPartOfMerge() || grid.getNotes().some(function(row) { return row.some(Boolean); }) ||
+      grid.getDataValidations().some(function(row) { return row.some(Boolean); })) return;
+  if (sheet.getName() === candidate.name && grid.isBlank() && ss.getSheets().some(function(other) {
+    return other.getSheetId() !== candidate.id && !other.isSheetHidden();
+  })) ss.deleteSheet(sheet);
+}
+
 /**
  * reset sheets
  * @param Bool isAll
@@ -828,7 +886,7 @@ function resetSheets(isAll) {
   var targetIds = new Set(targets.map(function(sheet) { return sheet.getSheetId(); }));
   if (all || !ss.getSheets().some(function(sheet) {
     return !targetIds.has(sheet.getSheetId()) && !sheet.isSheetHidden();
-  })) ss.insertSheet();
+  })) rememberResetSheet_(ss.insertSheet());
   targets.forEach(function(sheet) { ss.deleteSheet(sheet); });
   return {
     msg: getUiLang('sheet-deleted', '%s sheet(s) deleted.').replace('%s', targets.length),

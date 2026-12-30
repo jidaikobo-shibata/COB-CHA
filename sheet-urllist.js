@@ -25,6 +25,7 @@ function generateUrlListSheet() {
   for (var i = 1; i <= 40; i++) {
     defaults.push([i, "",  "",  "",  "",  "",  "",  "",  "",  "",  ""]);
   }
+  var placeholder = capturePlaceholder_(getSpreadSheet());
   var msgOrSheetObj = generateSheetIfNotExists(gUrlListSheetName, defaults, "row");
   if (typeof msgOrSheetObj == "string") return msgOrSheetObj;
 
@@ -33,5 +34,6 @@ function generateUrlListSheet() {
     msgOrSheetObj.getRange(1, 1, defaults.length, defaults[0].length)
   );
 
+  removePlaceholder_(placeholder);
   return getUiLang('target-sheet-generated', "Generate Target Sheet (%s).").replace('%s', gUrlListSheetName);
 }

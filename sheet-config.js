@@ -35,6 +35,7 @@ function generateConfigSheet(lang, testType, level, mark, criteriaNameSet, force
     [getUiLang('additional-criteria', "Additional Criteria"), ""],
     [getUiLang('criteria-name-set', "Success Criterion Names"), criteriaNameSet]
   ];
+  var placeholder = capturePlaceholder_(getSpreadSheet());
   var msgOrSheetObj = generateSheetIfNotExists(gConfigSheetName, defaults);
 
   var sheet = getSheetIfExists(gConfigSheetName);
@@ -48,6 +49,7 @@ function generateConfigSheet(lang, testType, level, mark, criteriaNameSet, force
     return getUiLang('target-sheet-updated', "Update Target Sheet (%s).").replace('%s', gConfigSheetName);
   }
 
+  if (typeof msgOrSheetObj !== 'string') removePlaceholder_(placeholder);
   return getUiLang('target-sheet-generated', "Generate Target Sheet (%s).").replace('%s', gConfigSheetName);
 }
 

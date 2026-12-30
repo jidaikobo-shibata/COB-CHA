@@ -92,6 +92,7 @@ function generateSheets(urlstr, lang, testType, level, targetId) {
   var alreadyExists = [];
   var added = 0;
   var urlsVals = [];
+  var placeholder = capturePlaceholder_(getSpreadSheet());
   var templateSheet = null;
 
   for (var i = 0; i < urls.length; i++) {
@@ -155,6 +156,7 @@ function generateSheets(urlstr, lang, testType, level, targetId) {
   // return to the sheet that was active before generation
   returnSheet.activate();
   
+  if (added) removePlaceholder_(placeholder);
   var msg = [];
   msg.push(getUiLang('sheet-generated', "%s sheet(s) generated").replace('%s', added));
   if (alreadyExists.length > 0) {

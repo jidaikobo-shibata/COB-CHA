@@ -499,6 +499,12 @@ function recordContext() {
   }
   context.getUiLang = (_, fallback) => fallback;
   context.showConfirm = () => 'OK';
+  const properties = new Map();
+  context.PropertiesService = {getDocumentProperties: () => ({
+    getProperty: key => properties.get(key),
+    setProperty: (key, value) => properties.set(key, value),
+    deleteProperty: key => properties.delete(key)
+  })};
   return context;
 }
 
@@ -520,7 +526,8 @@ runCheck('Registered pages and deletion boundaries', () => {
     deleteSheet: tab => tabs.splice(tabs.indexOf(tab), 1),
     insertSheet(...args) {
       assert.equal(args.length, 0);
-      tabs.push({getName: () => 'default'});
+      tabs.push({getName: () => 'default', getSheetId: () => 99});
+      return tabs[tabs.length - 1];
     }
   };
   c.getSpreadSheet = () => ss;
@@ -541,6 +548,60 @@ runCheck('Registered pages and deletion boundaries', () => {
   assert.deepEqual(list(tabs), ['default']);
 });
 
+runCheck('Empty placeholder cleanup after successful configuration', () => {
+  for (const scenario of ['new', 'reset', 'rename', 'replace', 'content', 'note',
+    'extra', 'custom', 'failure', 'oldReset', 'protected']) {
+    const c = recordContext();
+    vm.runInContext(read('sheet-config.js'), c);
+    c.SpreadsheetApp = {ProtectionType: {SHEET: 'SHEET', RANGE: 'RANGE'}};
+    const tab = (name, id) => ({
+      name, id, getName() { return this.name; }, getSheetId() { return this.id; },
+      isSheetHidden: () => false, getLastRow: () => scenario === 'content' ? 1 : 0,
+      getLastColumn: () => 0, getMaxRows: () => 1000, getMaxColumns: () => 26,
+      getProtections: () => scenario === 'protected' ? [{}] : [],
+      getCharts: () => [], getImages: () => [], getDrawings: () => [],
+      getConditionalFormatRules: () => [], getFrozenRows: () => 0,
+      getFrozenColumns: () => 0, getFilter: () => null,
+      getRange: () => ({
+        isBlank: () => true, isPartOfMerge: () => false,
+        getNotes: () => [[scenario === 'note' ? 'memo' : '']],
+        getDataValidations: () => [[null]], setValues() {}, setBackground() {}
+      }),
+      activate() {}, autoResizeColumn() {}, setColumnWidth() {
+        if (scenario === 'failure') throw new Error('generation failed');
+      }
+    });
+    const tabs = [tab(scenario === 'custom' ? 'Memo' :
+      scenario === 'oldReset' ? 'シート14' : 'Sheet1', 0)];
+    const ss = {
+      getSheets: () => tabs.slice(),
+      getSheetByName: name => tabs.find(t => t.name === name),
+      insertSheet(name) {
+        const added = tab(name || 'Feuille14', name ? 21 : 14);
+        tabs.unshift(added);
+        return added;
+      },
+      deleteSheet(sheet) { tabs.splice(tabs.indexOf(sheet), 1); }
+    };
+    c.getSpreadSheet = () => ss;
+    if (['reset', 'rename', 'replace', 'content', 'note'].includes(scenario)) {
+      c.resetSheets(true);
+      assert.equal(tabs.length, 1);
+      assert.equal(tabs[0].name, 'Feuille14');
+    }
+    if (scenario === 'rename') tabs[0].name = 'Sheet2';
+    if (scenario === 'replace') tabs[0].id = 88;
+    if (scenario === 'extra') tabs.push(tab('Sheet2', 2));
+    const original = tabs.slice();
+    const generate = () => c.generateConfigSheet('ja', 'wcag22', 'AA', 'ox', 'wcag-ja');
+    if (scenario === 'failure') assert.throws(generate, /generation failed/);
+    else generate();
+    assert.equal(tabs[0].name, '*Config');
+    const remove = ['new', 'reset', 'oldReset'].includes(scenario);
+    assert.deepEqual(tabs.slice(1), remove ? [] : original, scenario);
+  }
+});
+
 runCheck('URL list gaps and page flags', () => {
   const c = recordContext();
   const rows = [[1, 'url1', '', 'first', '', 'o'], [2, '', '', 'keep', 'o', ''],
@@ -554,6 +615,7 @@ runCheck('URL list gaps and page flags', () => {
     })
   };
   c.getSpreadSheet = () => ({
+    getSheets: () => [],
     getActiveSheet: () => ({activate() {}}),
     getSheetByName: name => name === '*URLs' ? list : {getSheetId: () => name}
   });

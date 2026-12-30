@@ -443,6 +443,7 @@ function generateReportSheet(level, totalResult) {
   ];
 
   // Create the sheet only if it does not exist
+  var placeholder = capturePlaceholder_(getSpreadSheet());
   var msgOrSheet = generateSheetIfNotExists(gReportSheetName, defaults /*, header*/);
 
   // Preserve user-authored report fields, but refresh generated result values.
@@ -476,6 +477,7 @@ function generateReportSheet(level, totalResult) {
   sheet.getRange("A2:A" + (defaults.length + 1)).setHorizontalAlignment('left');
   sheet.getRange("B2:B" + (defaults.length + 1)).setHorizontalAlignment('left');
 
+  removePlaceholder_(placeholder);
   return getUiLang(
     'target-sheet-generated',
     "Generated new Report Sheet (%s)."

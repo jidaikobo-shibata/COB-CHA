@@ -136,9 +136,11 @@ function generateIclTplSheet(iclType, type) {
     getUiLang("level", "level"),
     getUiLang("related-techniques", "Related Techniques")
   ]];
+  var placeholder = capturePlaceholder_(getSpreadSheet());
   var msgOrSheetObj = generateSheetIfNotExists(gIclTplSheetName, defaults, "row");
   if (typeof msgOrSheetObj == "string") return msgOrSheetObj;
   if (generateIcl(msgOrSheetObj, iclType, type)){
+    removePlaceholder_(placeholder);
     return getUiLang('target-sheet-generated', "Generate Target Sheet (%s).").replace('%s', gIclTplSheetName);
   }
   deleteSheetIfExist(gIclTplSheetName);

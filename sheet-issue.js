@@ -142,6 +142,7 @@ function generateIssueSheet() {
     getUiLang('places', 'Places'),
     getUiLang('memo', 'Memo')
   ]];
+  var placeholder = capturePlaceholder_(getSpreadSheet());
   var sheet = generateSheetIfNotExists(gIssueSheetName, defaults, "row"); // do not return msg
   sheet.getRange("F:F").setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP);
   sheet.setColumnWidth(1, 20);
@@ -151,6 +152,7 @@ function generateIssueSheet() {
   sheet.setColumnWidth(5, 200);
   sheet.setColumnWidth(6, 200);
 
+  removePlaceholder_(placeholder);
   // When I tried to set conditional formatting for the entire sheet in advance,
   // it was very heavy and impractical, so I decided to set it each time.
 }
