@@ -597,6 +597,46 @@ runCheck('Checklist border coverage', () => {
   }
 });
 
+runCheck('JIS 4.1.1 applicability defaults', () => {
+  for (const type of ['wcag20', 'wcag21', 'wcag22']) {
+    for (const nameSet of ['wcag-ja', 'jis2016-ja']) {
+      for (const excludedMark of ['x', 'F']) {
+        const written = [];
+        const range = new Proxy({}, {get: (_, method) => (...args) => {
+          if (method === 'setValues') written.push(...args[0]);
+          return range;
+        }});
+        const context = {
+          getProp: (key) => ({type, criteriaNameSet: nameSet,
+            mark: ['?', '-', 'o', excludedMark]})[key],
+          getUsingCriteria: () => [['A', '4.1.1', 'Parsing', '', 'parsing']],
+          getLangSet: (key) => ({
+            iclSituationCobcha: {'4.1.1': {parsing: ''}},
+            iclTestCobcha: {parsing: [['H88', 'Parsing check']]},
+            tech: {}
+          })[key],
+          gLabelColorDark: '', gLabelColorDarkText: '', gLabelColor: '',
+          setCellConditionTF() {}, setRowConditionApplicability() {},
+          setRowConditionNotYet() {}, setChecklistBorders() {}
+        };
+        vm.createContext(context);
+        vm.runInContext(read('sheet-icl.js'), context);
+        context.getIclCriterionHeadingRichText = () => '';
+        context.getIclPassPulldownMenu = () => null;
+        context.getIclApplyPulldownMenu = () => null;
+        context.setIclTechniqueLinks = () => {};
+        context.generateIcl({getRange: () => range,
+          setColumnWidth() {}, getLastRow: () => 3}, 'Cobcha', type);
+        const expected = type === 'wcag22' && nameSet !== 'jis2016-ja' ?
+          excludedMark : '';
+        if (written.length !== 1 || written[0][2] !== expected) {
+          throw new Error(`Unexpected applicability: ${type}, ${nameSet}, ${excludedMark}`);
+        }
+      }
+    }
+  }
+});
+
 runCheck('ICL evaluation batch behavior', () => {
   const context = {};
   vm.createContext(context);

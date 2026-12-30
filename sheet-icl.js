@@ -403,8 +403,9 @@ function generateIcl(sheet, iclType, type) {
           isApply = testOptions.defaultExcluded ? mF : isApply;
         }
         
-        // WCAG 2.2 4.1.1 sets the default ICL value to "Not Applicable"
-        if (type === 'wcag22' && cCriterion === '4.1.1') {
+        // JIS testing still includes 4.1.1, even with WCAG 2.2 selected.
+        if (type === 'wcag22' && cCriterion === '4.1.1' &&
+            getProp('criteriaNameSet') !== 'jis2016-ja') {
           isApply = mF; // x or F
         }
 
