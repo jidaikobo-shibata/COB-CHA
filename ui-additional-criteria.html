@@ -22,64 +22,53 @@
       document.getElementById('set-additional-criteria')
         .addEventListener('click', onClickSetAdditionalCriteria);
 
-      // default value
-      setDefaultValue();
-
-      // loading
-      document.getElementById('progress-loading').style.display = 'none';
+      loadDialogData('set-additional-criteria', function(run) {
+        run.dialogValueAdditionalCriteria();
+      }, setDefaultValue);
     });
-    
-    /**
-     * set default value
-     * @param bool isEdit
-     */
-    function setDefaultValue() {
-      google.script.run
-        .withSuccessHandler(
-          function(ret) {
-            var criteriaTable = document.getElementById('criteria');
-            var fragment = document.createDocumentFragment();
 
-            // generate table
-            for(var i = 0; i < ret['criteria'].length; i++) {
-              if (ret['type'] == 'wcag20' && (ret['criteria21'].indexOf(ret['criteria'][i][1]) >= 0 || ret['criteria22'].indexOf(ret['criteria'][i][1]) >= 0)) continue;
-              if (ret['type'] == 'wcag21' && ret['criteria22'].indexOf(ret['criteria'][i][1]) >= 0) continue;
-              if (ret['criteria'][i][0].length <= ret['level'].length) continue;
+    function setDefaultValue(ret) {
+      var criteriaTable = document.getElementById('criteria');
+      var fragment = document.createDocumentFragment();
 
-              var criterion = ret['criteria'][i][1];
-              var exp = ret['criteria'][i][2];
-              var idname = criterion.replace(/\./g, '_')+'-criterion';
-              
-              var row = document.createElement('tr');
-              var inputCell = document.createElement('td');
-              var labelCell = document.createElement('td');
-              var input = document.createElement('input');
-              var label = document.createElement('label');
+      // generate table
+      for(var i = 0; i < ret['criteria'].length; i++) {
+        if (ret['type'] == 'wcag20' && (ret['criteria21'].indexOf(ret['criteria'][i][1]) >= 0 || ret['criteria22'].indexOf(ret['criteria'][i][1]) >= 0)) continue;
+        if (ret['type'] == 'wcag21' && ret['criteria22'].indexOf(ret['criteria'][i][1]) >= 0) continue;
+        if (ret['criteria'][i][0].length <= ret['level'].length) continue;
 
-              input.type = 'checkbox';
-              input.className = 'criteria-chk';
-              input.id = idname;
-              input.value = criterion;
-              label.htmlFor = idname;
-              label.textContent = criterion+': '+exp;
+        var criterion = ret['criteria'][i][1];
+        var exp = ret['criteria'][i][2];
+        var idname = criterion.replace(/\./g, '_')+'-criterion';
 
-              inputCell.append(input);
-              labelCell.append(label);
-              row.append(inputCell, labelCell);
-              fragment.append(row);
-            }
+        var row = document.createElement('tr');
+        var inputCell = document.createElement('td');
+        var labelCell = document.createElement('td');
+        var input = document.createElement('input');
+        var label = document.createElement('label');
 
-            criteriaTable.append(fragment);
+        input.type = 'checkbox';
+        input.className = 'criteria-chk';
+        input.id = idname;
+        input.value = criterion;
+        label.htmlFor = idname;
+        label.textContent = criterion+': '+exp;
 
-            // revert value
-            var checked = ret['checked'].split(/,/).map(function(value) {
-              return value.trim();
-            });
-            criteriaTable.querySelectorAll('input[type="checkbox"]').forEach(function(input) {
-              input.checked = checked.indexOf(input.value) !== -1;
-            });
-          })
-        .dialogValueAdditionalCriteria();
+        inputCell.append(input);
+        labelCell.append(label);
+        row.append(inputCell, labelCell);
+        fragment.append(row);
+      }
+
+      criteriaTable.replaceChildren(fragment);
+
+      // revert value
+      var checked = ret['checked'].split(/,/).map(function(value) {
+        return value.trim();
+      });
+      criteriaTable.querySelectorAll('input[type="checkbox"]').forEach(function(input) {
+        input.checked = checked.indexOf(input.value) !== -1;
+      });
     }
 
     /**

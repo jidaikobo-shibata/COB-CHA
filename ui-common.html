@@ -69,6 +69,30 @@ function clearRequestError() {
   if (box) box.replaceChildren();
 }
 
+// Only retry reads. Unloaded dialogs must never submit their empty defaults.
+function loadDialogData(buttonId, request, render) {
+  function load() {
+    progressIndicator(buttonId, 'progress-loading', true);
+    function fail(error) {
+      progressIndicator('', 'progress-loading', false);
+      showRequestError(error, load);
+    }
+    try {
+      request(google.script.run.withFailureHandler(fail).withSuccessHandler(function(data) {
+        try {
+          render(data);
+          progressIndicator(buttonId, 'progress-loading', false);
+        } catch (error) {
+          fail(error);
+        }
+      }));
+    } catch (error) {
+      fail(error);
+    }
+  }
+  load();
+}
+
 function requestFailure(buttonId, indicatorId) {
   return function(error) {
     progressIndicator(buttonId, indicatorId || 'progress-' + buttonId, false);

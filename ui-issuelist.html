@@ -29,57 +29,62 @@
      * events
      */
     document.addEventListener('DOMContentLoaded', function() {
-      google.script.run
-        .withSuccessHandler(
-          function(vals) {
-            var heading = document.querySelector('h1');
-            if (vals['url'] == '') {
-              heading.textContent = vals.message || t('no-target-url-found','no target url found');
-            } else {
-              heading.textContent = vals['url'];
-              if (vals['issues'].length == 0) {
-                var message = document.createElement('p');
-                message.textContent = t('no-issue-found','no issue found');
-                heading.after(message);
-              } else {
-                var issues = document.getElementById('issues');
-                for (var i = 0; i < vals['issues'].length; i++) {
-                  var row = parseInt(vals['issues'][i][0]) + 1;
-                  var item = document.createElement('li');
-                  var link = document.createElement('a');
-                  link.href = '#';
-                  link.dataset.issueRow = row;
-                  link.textContent = vals['issues'][i][0]+': '+vals['issues'][i][1];
-                  item.append(link);
+      loadDialogData('', function(run) {
+        run.setIssueList();
+      }, function(vals) {
+        document.getElementById('issues').replaceChildren();
+        var heading = document.querySelector('h1');
+        if (vals['url'] == '') {
+          heading.textContent = vals.message || t('no-target-url-found','no target url found');
+        } else {
+          heading.textContent = vals['url'];
+          if (vals['issues'].length == 0) {
+            var message = document.createElement('p');
+            message.textContent = t('no-issue-found','no issue found');
+            heading.after(message);
+          } else {
+            var issues = document.getElementById('issues');
+            for (var i = 0; i < vals['issues'].length; i++) {
+              var row = parseInt(vals['issues'][i][0]) + 1;
+              var item = document.createElement('li');
+              var link = document.createElement('a');
+              link.href = '#';
+              link.dataset.issueRow = row;
+              link.textContent = vals['issues'][i][0]+': '+vals['issues'][i][1];
+              item.append(link);
 
-                  var criteria = String(vals['issues'][i][6] || '')
-                    .split(',')
-                    .map(function(criterion) {
-                      return criterion.trim();
-                    })
-                    .filter(function(criterion) {
-                      return criterion != '';
-                    });
-                  if (criteria.length > 0) {
-                    var criteriaText = document.createElement('span');
-                    criteriaText.className = 'issue-criteria';
-                    criteriaText.textContent =
-                      t('criterion', 'Criteria')+': '+criteria.join(', ');
-                    item.append(criteriaText);
-                  }
-
-                  issues.append(item);
-                }
+              var criteria = String(vals['issues'][i][6] || '')
+                .split(',')
+                .map(function(criterion) {
+                  return criterion.trim();
+                })
+                .filter(function(criterion) {
+                  return criterion != '';
+                });
+              if (criteria.length > 0) {
+                var criteriaText = document.createElement('span');
+                criteriaText.className = 'issue-criteria';
+                criteriaText.textContent =
+                  t('criterion', 'Criteria')+': '+criteria.join(', ');
+                item.append(criteriaText);
               }
+
+              issues.append(item);
             }
-          })
-        .setIssueList();
+          }
+        }
+      });
 
       document.getElementById('issues').addEventListener('click', function(event) {
         var link = event.target.closest('a[data-issue-row]');
         if (!link) return;
         event.preventDefault();
-        google.script.run.showEachIssue(link.dataset.issueRow);
+        clearRequestError();
+        google.script.run.withFailureHandler(function(error) {
+          showRequestError(error);
+        }).withSuccessHandler(function(message) {
+          if (message) showRequestError(new Error(message));
+        }).showEachIssue(link.dataset.issueRow);
       });
     });
   </script>

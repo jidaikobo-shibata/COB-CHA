@@ -47,21 +47,9 @@
       // Localize
       applyI18n();
 
-      // on load
-      document.querySelectorAll('.progress-indicator').forEach(function(indicator) {
-        indicator.style.display = 'none';
-      });
-      document.getElementById('progress-loading').style.display = '';
-
-      // Judge Edit or Add before set default value
-      requestAnimationFrame(function(){
-        google.script.run
-          .withSuccessHandler(
-            function(ret) {
-              setDefaultValue(ret);
-            })
-          .dialogValueIssue();
-      });
+      loadDialogData('apply-issue', function(run) {
+        run.dialogValueIssue();
+      }, setDefaultValue);
 
       // on click
       document.getElementById('apply-issue').addEventListener('click', onApplyIssueClick);
@@ -98,7 +86,7 @@
         : t('add-new-issue', 'Add New Issue');
       applyButton.textContent = msg;
 
-      var issueId = document.createElement('input');
+      var issueId = document.getElementById('issue-id') || document.createElement('input');
       issueId.type = 'hidden';
       issueId.id = 'issue-id';
       issueId.value = ret.vals && ret.vals.issueId ? ret.vals.issueId : '';
@@ -298,11 +286,7 @@
       changeCriteria();
       sortCheckedTechniques();
                   
-      if ( ! ret['isEdit']) {
-        // loading end
-        document.getElementById('progress-loading').style.display = 'none';
-        return;
-      }
+      if (!ret.isEdit) return;
 
       document.getElementById('issue-name').value = ret['vals']['issueName'];
 
@@ -320,11 +304,6 @@
       if (ret['vals']['issueVisibility'] == 'on') {
         document.getElementById('issue-solved').checked = true;
       }
-
-      // loading end
-      requestAnimationFrame(function(){
-        document.getElementById('progress-loading').style.display = 'none';
-      });
     }
 
     /**

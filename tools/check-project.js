@@ -441,6 +441,18 @@ runCheck('Failed requests release controls and report errors locally', () => {
   runner.fail(new Error('alert unavailable'));
   assert.equal(button.disabled, false);
   assert.match(box.textContent, /alert unavailable/);
+  let retry;
+  c.document.createElement = () => ({addEventListener: (_, fn) => { retry = fn; }});
+  box.append = () => {};
+  let loaded;
+  c.loadDialogData('save', send, value => { loaded = value; });
+  runner.fail(new Error('no data'));
+  assert.equal(button.disabled, true);
+  assert.equal(loaded, undefined);
+  retry();
+  runner.done('restored');
+  assert.equal(loaded, 'restored');
+  assert.equal(button.disabled, false);
 });
 
 runCheck('Panel settings and visibility', () => {

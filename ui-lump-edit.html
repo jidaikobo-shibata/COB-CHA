@@ -19,25 +19,25 @@
       document.querySelectorAll('.progress-indicator').forEach(function(indicator) {
         indicator.style.display = 'none';
       });
-      document.getElementById('progress-loading').style.display = '';
 
       // Apply i18n
       applyI18n();
 
       // Load header list from URL sheet
-      google.script.run
-        .withSuccessHandler(function(list) {
-          var select = document.getElementById('lump-filter');
-          list.forEach(function(item) {
-            var text = item.header + " (" + item.count + ")";
-            var option = document.createElement('option');
-            option.value = item.header;
-            option.textContent = text;
-            select.append(option);
-          });
-          document.getElementById('progress-loading').style.display = 'none';
-        })
-        .getUrlSheetHeadersWithCount();
+      loadDialogData('do-lump-edit', function(run) {
+        run.getUrlSheetHeadersWithCount();
+      }, function(list) {
+        if (!list.length) throw new Error(t('no-target-page-exists', 'No target pages.'));
+        var select = document.getElementById('lump-filter');
+        select.replaceChildren();
+        list.forEach(function(item) {
+          var text = item.header + " (" + item.count + ")";
+          var option = document.createElement('option');
+          option.value = item.header;
+          option.textContent = text;
+          select.append(option);
+        });
+      });
     });
 
     /**
