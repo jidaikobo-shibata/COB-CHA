@@ -1,12 +1,5 @@
 /**
  * Input Utility control for COB-CHA
- * functions:
- * - applyAllToT
- * - applyScTemplate
- * - applyIclTemplate
- * - getCurrentPos
- * - doLumpEdit
- * - iclToSc
  */
 
 /**
@@ -88,7 +81,6 @@ function applyScTemplate() {
 function findFirstEmptyRow(sheet) {
   var row2start = 1;
   if (sheet) {
-    var row2start = 1;
     var FirstCol = sheet.getRange(row2start, 1).getValue();
     while (FirstCol != '') {
       row2start++;
@@ -174,78 +166,6 @@ function openLumpEditDialog(row, col, vals, is_append) {
   // Show dialog using the existing unified dialog function
   showDialog('ui-lump-edit', 500, 200, title, '', templateVars);
 }
-
-/**
- * Lump Edit
- * @param Integer row
- * @param Integer col
- * @param String vals
- * @param bool is_append
- * @return String
- */
-/*
-function doLumpEdit(row, col, vals, is_append) {
-  // is append value
-  is_append = is_append === undefined ? false : is_append;
-
-  // cell coordinate must be numeric
-  if (row.toString().search(/^[0-9]+$/) == -1 || col.toString().search(/^[0-9]+$/) == -1) {
-    return getUiLang('error-lump-edit', 'An invalid value is set in the row/column of the lump edit');
-  }
-  
-  var allSheets = getSelectedSheets();
-  if (allSheets.length == 0) {
-    var msg = getUiLang('no-target-page-exists2', 'No Target Page Exists. set "o" at "*URLs" sheet');
-    showAlert(msg);
-    return getUiLang('canceled', 'canceled');
-  }
-  
-  if (is_append) {
-    var msg = getUiLang('template-caution-updated', 'CAUTION: All result will be updated.');
-  } else {
-    var msg = getUiLang('template-caution', 'CAUTION: All result will be overwritten.');
-  }
-  if(showConfirm(msg) != "OK") return getUiLang('canceled', 'canceled');
-
-  // string to array
-  vals = vals.split("::");
-  vals = vals.map(function(x){return x.split(";;")});
-  vals = vals.map(function(x){return x.map(function(y){return y.toString().replace(/%;%;%/g, ";;")})});
-  vals = vals.map(function(x){return x.map(function(y){return y.toString().replace(/%:%:%/g, "::")})});
-  vals = vals.map(function(x){return x.map(function(y){return y.toString().replace(/%%/g, "\n")})});
-  
-  // apply
-  var n = 0;
-  var targetvals = [];
-  for (var i = 0; i < allSheets.length; i++) {
-    if (is_append) {
-      // append value
-      targetvals = allSheets[i].getRange(row, col, vals.length, vals[0].length).getValues();
-      for (var tmprow = 0; tmprow < vals.length; tmprow++) {
-        for (var tmpcol = 0; tmpcol < vals[0].length; tmpcol++) {
-          // ignore single char value. it must be symbol, not words
-          if (targetvals[tmprow][tmpcol].toString().length == 1) continue;
-          // do not append same value
-          if (targetvals[tmprow][tmpcol].toString() == vals[tmprow][tmpcol].toString()) continue;
-          // newline or not
-          if (targetvals[tmprow][tmpcol].toString().length == 0) {
-            targetvals[tmprow][tmpcol] = vals[tmprow][tmpcol].toString();
-          } else {
-            targetvals[tmprow][tmpcol] = targetvals[tmprow][tmpcol].toString() + "\n" + vals[tmprow][tmpcol].toString();
-          }
-        }
-      }
-      // append - update
-      allSheets[i].getRange(row, col, vals.length, vals[0].length).setValues(targetvals);
-    } else {
-      // orverwrite - update
-      allSheets[i].getRange(row, col, vals.length, vals[0].length).setValues(vals);
-    }
-    n++;
-  }
-  return getUiLang('sheet-edited', '%s sheet(s) edited.').replace("%s", n);
-}
-*/
 
 /**
  * Lump Edit with filter key

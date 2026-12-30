@@ -1,11 +1,5 @@
 /**
  * ICL sheet for COB-CHA - Japanese Only
- * functions:
- * - getIclPassPulldownMenu
- * - getIclApplyPulldownMenu
- * - generateIclTplSheet
- * - generateIcl
- * - evaluateIcl
  */
 
 /**
@@ -145,7 +139,6 @@ function generateIclTplSheet(iclType, type) {
     getUiLang("criterion", "criterion"),
     getUiLang("level", "level"),
     getUiLang("related-techniques", "Related Techniques")
-//    getUiLang("icl-note", "-:not applied,　o:conformance,　　x:non-conformance. \"eliminated\": test way not applied")
   ]];
   var msgOrSheetObj = generateSheetIfNotExists(gIclTplSheetName, defaults, "row");
   if (typeof msgOrSheetObj == "string") return msgOrSheetObj;
@@ -365,11 +358,6 @@ function generateIcl(sheet, iclType, type) {
     row++;
     
     // situation
-    // Rhino
-    // var eachIclSituation = Object.keys(iclSituation[cCriterion]);
-    // for (var key in eachIclSituation) {
-    //  var testId = eachIclSituation[key]
-    // /Rhino
     for (const testId of Object.keys(iclSituation[cCriterion])) {
       if (iclSituation[cCriterion][testId] != '') {
         sheet.getRange(row, 1).setValue(iclSituation[cCriterion][testId]);

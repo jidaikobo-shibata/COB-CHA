@@ -1,13 +1,5 @@
 /**
  * Issue sheet for COB-CHA
- * functions:
- * - isEditIssue
- * - dialogValueIssue
- * - generateIssueSheet
- * - openDialogIssue
- * - applyIssue
- * - setIssueList
- * - showEachIssue
  */
 
 /**

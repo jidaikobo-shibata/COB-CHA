@@ -5,40 +5,6 @@
  *          arimatsu@jidaikobo.com
  * @Year    2021 -
  * @Licence MIT
- *
- * functions:
- * - onInstall
- * - onOpen
- * - askEnabled
- * - addShowControlPanel
- * - showControlPanel
- * - showHelp
- * - showCredit
- * - showDialog
- * - showAlert
- * - getUrlFromSheet
- * - getTitleFromSheet
- * - getSheetByUrl
- * - getProp
- * - getLangSet
- * - getUiLang
- * - getAllCriteria
- * - getUsingCriteria
- * - getUsingTechs
- * - getHtmlAndTitle
- * - getSpreadSheet
- * - getActiveSheet
- * - getAllSheets
- * - resetSheets
- * - isSheetExist
- * - getSheetIfExists
- * - generateSheetIfNotExists
- * - generateSheetEvenIfAlreadyExists
- * - prepareSheet
- * - setRowConditionApplicability
- * - setRowConditionNotYet
- * - setCellConditionTF
- * - setCellConditionAttn
  */
 
 /**
@@ -188,13 +154,6 @@ function showConfirm(msg) {
   }
   return ret;
 
-/*
-  return ui.alert(
-    'COB-CHA',
-    msg,
-    ui.ButtonSet.OK_CANCEL
-  );
-*/
 }
 
 /**
@@ -340,7 +299,6 @@ function getAllCriteria(type) {
 
   // Trusted Tester does not apply additional criteria
   if (set == 'ttCriteria') return allCriteria;
-  if (getAllCriteria.vals) return getAllCriteria.vals;
 
   var translatedNames = lang == 'ja' ? getCriteriaNamesJaWcagVersion(type) : {};
   if (lang == 'ja' && Object.keys(translatedNames).length > 0) {
@@ -390,8 +348,7 @@ function getUsingCriteria(type) {
     if (
       (type == 'wcag20' && (gCriteria21.indexOf(usingCriteria[i][1]) >= 0 || gCriteria22.indexOf(usingCriteria[i][1]) >= 0)) ||
       (type == 'wcag21' && gCriteria22.indexOf(usingCriteria[i][1]) >= 0) ||
-      // If 4.1.1 is excluded from WCAG 2.2, JIS X 8341-3:2016 cannot add the success criteria of WCAG 2.2
-      // (type == 'wcag22' && usingCriteria[i][1] == '4.1.1') ||
+      // Keep 4.1.1 available for JIS tests that also use WCAG 2.2 criteria.
       usingCriteria[i][0].length > level.length
     ) {
       if (additionalCriteria.indexOf(usingCriteria[i][1]) >= 0) continue;

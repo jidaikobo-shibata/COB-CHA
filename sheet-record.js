@@ -1,10 +1,5 @@
 /**
  * Record sheet for COB-CHA
- * functions:
- * - getPulldownMenu
- * - generateSheets
- * - getSheets
- * - addSheet
  */
 
 /**
@@ -205,12 +200,6 @@ function generateASheet(testType, sheet, targetUrl, res, sheetname, isEvaluateTa
   sheet.getRange("4:4").setBackground(gLabelColorDark).setFontColor(gLabelColorDarkText).setFontWeight('bold');
   
   // appearance
-/*
-  // 20231104 try to use default width
-  sheet.setColumnWidth(1, 60);
-  sheet.setColumnWidth(2, 50);
-  sheet.setColumnWidth(3, 50);
-*/
   sheet.getRange('4:4').setHorizontalAlignment('center');
   
   // test type

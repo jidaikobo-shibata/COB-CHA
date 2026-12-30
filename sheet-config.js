@@ -1,10 +1,5 @@
 /**
  * Config sheet for COB-CHA
- * functions:
- * - generateConfigSheet
- * - openDialogAdditionalCriteria
- * - dialogValueAdditionalCriteria
- * - setAdditionalCriteria
  */
 
 /**
@@ -32,7 +27,6 @@ function generateConfigSheet(lang, testType, level, mark, criteriaNameSet, force
   var sheet = getSheetIfExists(gConfigSheetName);
   sheet.setColumnWidth(1, 100);
 
-  //if (force !== true && typeof msgOrSheetObj == "string") return msgOrSheetObj;
   if (force !== true && typeof msgOrSheetObj == "string") {
     var msg = getUiLang('force-update-config', 'Config Sheet is alreadt exists. Update config?');
     if(showConfirm(msg) != "OK") return getUiLang('canceled', 'canceled');
